@@ -4,11 +4,11 @@
 
 Choose the shows and sports you're catching up on: Big Brother, The Traitors, other reality TV, Formula 1, football and more.
 
-## Current release
+## Current test build
 
-**v0.5.4** is the current published extension, confirmed in the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof) on 26 September 2026. See the [release notes and publication status](./Releases/v0.5/README.md) for the corresponding GitHub release status and archived packages.
+**v1.2.0** is an unpublished test build adding MSN support. Download the [Chrome/Edge test package](./Releases/v1.2/despoilerize-v1.2.0-chrome-web-store.zip) and follow the [Edge installation and testing instructions](./Releases/v1.2/README.md). No store submission or GitHub release has been made for this version. Existing store installations will not automatically receive the test build.
 
-**v1.1.0** was submitted to the Chrome Web Store on 27 September 2026 and is **pending review**, with automatic publication after approval enabled. The source and local builds use v1.1.0; the [release notes and package](./Releases/v1.1/README.md) include dedicated **Big Brother** and **The Traitors** packs, **I'm caught up**, the corrected upcoming-session summary, and the YouTube home-feed and settings fixes previously prepared as v0.5.5.
+For the published extension, use the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof), which also supports installation in Microsoft Edge. The [v1.1.0 notes](./Releases/v1.1/README.md) record the earlier store submission; their submission status is historical.
 
 Install from the store to receive automatic updates. Unpacked development installations use the local `dist` folder and require a rebuild and extension reload to pick up changes.
 
@@ -107,7 +107,7 @@ The e2e smoke suite builds the extension and checks schedule/sensitivity setting
 npm run package:chrome
 ```
 
-This builds the extension and creates a Chrome Web Store zip under `Releases/v1.1` with `manifest.json` at the archive root.
+This builds the extension and creates a Chrome/Edge-compatible ZIP under `Releases/v1.2` with `manifest.json` at the archive root. Packaging does not submit or publish the extension.
 
 Release packages and store listing assets are kept under [`Releases`](./Releases/).
 
@@ -125,7 +125,7 @@ The command requires internet access and fails if the required thumbnails, signe
 
 ## Current limitations
 
-- Host permissions are currently scoped to Google Search, Google News, BBC, YouTube, and The Guardian.
+- Host permissions are currently scoped to Google Search, Google News, BBC, YouTube, The Guardian and MSN.
 - The scanner is intentionally aggressive in Lockdown mode.
 - Automated site checks use synthetic fixtures; broader real browsing checks remain useful as supported sites change their layouts.
 - It does not yet use official race calendars or event windows.
@@ -137,7 +137,7 @@ The command requires internet access and fails if the required thumbnails, signe
 2. Open settings and choose a protection schedule.
 3. Set sensitivity to Lockdown.
 4. Confirm settings changes save automatically without a separate save step.
-5. Visit YouTube, Google News, BBC Sport, The Guardian, or Google Search.
+5. Visit YouTube, Google News, BBC Sport, The Guardian, MSN or Google Search.
 6. Search or browse for protected topics such as F1, World Cup 2026, or Reality TV.
 7. Confirm likely spoiler cards are blurred while safe preview/how-to-watch pages remain usable in Balanced mode.
 8. Use Reveal once or Reveal all on page.
@@ -188,7 +188,21 @@ This version only runs on sites covered by the extension's host permissions:
 - Google News
 - BBC
 - The Guardian
+- MSN (`www.msn.com` and `msn.com`, including regional paths such as `/en-gb`)
 - YouTube
+
+### MSN verification
+
+MSN support in local builds scans story cards and digest rows, including headlines inside nested open shadow roots. It follows newly inserted cards and lazy component upgrades, blurs complete cards without changing their grid placement, and supports the existing reveal and per-site filtering controls. Browser-managed pages such as `edge://newtab` are outside these permissions; open MSN at `https://www.msn.com/en-gb` instead. Closed shadow roots and text burnt into images cannot be read.
+
+After building and reloading the unpacked extension, reload the MSN tab:
+
+1. Choose **Always on**, enable Formula 1 and set sensitivity to Balanced. Browse MSN home, sport and entertainment feeds. Result headlines and thumbnails should blur together; previews and unrelated stories should remain visible.
+2. Scroll to load more stories and let the lead-story carousel advance. Check that new matching cards are protected and removed cards leave no warning controls behind.
+3. Use **Reveal once**, then **Reveal all on page**. Confirm the layout stays in place and deliberately revealed stories stay visible during feed updates.
+4. Toggle MSN filtering, protection and sensitivity in settings without refreshing the page. Existing cards should respond; selecting **I'm caught up** should clear current protection.
+
+Automated MSN checks use synthetic fixtures based on the open shadow-root structure inspected on 29 October 2026. They cover card and digest selection, dynamic feeds, reveal controls, settings changes and layout. They do not cover every personalised feed or browser new-tab surface.
 
 ## Protection Packs
 

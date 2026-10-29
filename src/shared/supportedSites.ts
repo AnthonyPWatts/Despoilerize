@@ -31,6 +31,12 @@ export const supportedSites: SupportedSite[] = [
     domains: ["www.theguardian.com"]
   },
   {
+    id: "msn",
+    label: "MSN",
+    description: "MSN news, sport, entertainment and story feeds.",
+    domains: ["www.msn.com", "msn.com"]
+  },
+  {
     id: "youtube",
     label: "YouTube",
     description: "Video lists, search, and recommendations.",

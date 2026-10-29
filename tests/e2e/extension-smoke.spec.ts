@@ -451,6 +451,114 @@ test("content script runs on The Guardian and hides Guardian story cards", async
   }
 });
 
+test("MSN shadow-root feeds preserve layout, follow updates and respond to reveal and site settings", async ({ playwright }) => {
+  const harness = await launchExtension(playwright);
+  try {
+    const saved: Settings = {
+      catchUpMode: { enabled: false, sensitivity: "balanced" },
+      enabledPacks: ["f1"], customTerms: [], trustedSites: []
+    };
+    await writeSettings(harness.extensionPage, saved);
+    const page = await harness.context.newPage();
+    const fixture = await readFile("tests/fixtures/sites/msn/feed.html", "utf8");
+    await page.route("https://www.msn.com/en-gb", route => route.fulfill({ contentType: "text/html", body: fixture }));
+    await page.goto("https://www.msn.com/en-gb");
+
+    const geometry = () => page.locator("cs-responsive-card, cs-responsive-card img").evaluateAll(elements => elements.map(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    const before = await geometry();
+    saved.catchUpMode.enabled = true;
+    await writeSettings(harness.extensionPage, saved);
+    await expect(page.locator("#spoiler-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await expect(page.locator("#spoiler-row")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await expect(page.locator("#spoiler-card")).toHaveCSS("filter", "blur(10px)");
+    await expect(page.locator("#spoiler-row")).toHaveCSS("filter", "blur(10px)");
+    await expect(page.locator("#safe-card[data-despoilerze-hidden], #unrelated-card[data-despoilerze-hidden], #safe-row[data-despoilerze-hidden], #nav-link[data-despoilerze-hidden], #digest[data-despoilerze-hidden]")).toHaveCount(0);
+    expect(await geometry()).toEqual(before);
+
+    await page.getByRole("button", { name: "Reveal once", exact: true }).first().click();
+    await expect(page.locator("#spoiler-card")).toHaveAttribute("data-despoilerze-revealed", "true");
+    await expect(page.locator("#spoiler-card")).toHaveCSS("filter", "none");
+    await expect(page.locator("#spoiler-row")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await page.getByRole("button", { name: "Reveal all on page", exact: true }).click();
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
+    expect(await geometry()).toEqual(before);
+
+    // Upgrade a component after it has been inserted into an already-observed root.
+    await page.locator("cs-responsive-feed-layout").evaluate(element => {
+      element.shadowRoot!.appendChild(document.createElement("msn-late-feed"));
+    });
+    await page.evaluate(() => {
+      customElements.define("msn-late-feed", class extends HTMLElement {
+        constructor() {
+          super();
+          const root = this.attachShadow({ mode: "open" });
+          root.innerHTML = `<style>:host { display: block; } cs-responsive-card { display: block; height: 180px; }</style>
+            <cs-responsive-card id="late-card" role="article" title="Hamilton wins the Formula 1 Grand Prix"></cs-responsive-card>`;
+        }
+      });
+    });
+    await expect(page.locator("#late-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await expect(page.locator("#spoiler-card")).toHaveCSS("filter", "none");
+    await expect(page.locator("#spoiler-row")).toHaveCSS("filter", "none");
+
+    // A safe-to-spoiler mutation entirely inside a shadow root must be observed.
+    await page.locator("#safe-card a").evaluate(element => {
+      element.textContent = "Norris wins the Formula 1 Grand Prix";
+    });
+    await expect(page.locator("#safe-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+
+    await page.locator("#safe-card").evaluate(element => {
+      element.setAttribute("title", "Rail timetable changes announced for weekend services");
+      const link = element.shadowRoot!.querySelector("a")!;
+      link.textContent = "Rail timetable changes announced for weekend services";
+      link.setAttribute("href", "/en-gb/news/rail/ar-replacement");
+    });
+    await expect(page.locator("#safe-card")).not.toHaveAttribute("data-despoilerze-hidden");
+
+    await page.locator("msn-late-feed").evaluate(element => element.remove());
+    await expect(page.locator("[data-despoilerze-detached-overlay]")).toHaveCount(0);
+    await page.locator("cs-responsive-feed-layout").evaluate(element => {
+      element.shadowRoot!.appendChild(document.createElement("msn-late-feed"));
+    });
+    await expect(page.locator("#late-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+
+    const options = await harness.context.newPage();
+    await options.goto(extensionUrl(harness.extensionId, "src/options/index.html"));
+    const msnToggle = options.locator(".site-toggle-card", { hasText: "MSN" }).locator("input");
+    await msnToggle.uncheck();
+    await expect.poll(async () => (await readSettings(harness.extensionPage)).trustedSites).toEqual(["www.msn.com", "msn.com"]);
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
+    await msnToggle.check();
+    await expect(page.locator("#late-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await options.getByRole("button", { name: "I'm caught up", exact: true }).click();
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
+    await expect(page.locator("[data-despoilerze-detached-overlay]")).toHaveCount(0);
+  } finally {
+    await harness.context.close();
+  }
+});
+
+test("content script also runs on the bare MSN host", async ({ playwright }) => {
+  const harness = await launchExtension(playwright);
+  try {
+    await writeSettings(harness.extensionPage, {
+      catchUpMode: { enabled: true, sensitivity: "balanced" },
+      enabledPacks: ["f1"], customTerms: [], trustedSites: []
+    });
+    const page = await harness.context.newPage();
+    const fixture = await readFile("tests/fixtures/sites/msn/feed.html", "utf8");
+    await page.route("https://msn.com/en-us", route => route.fulfill({ contentType: "text/html", body: fixture }));
+    await page.goto("https://msn.com/en-us");
+    await expect(page.locator("#spoiler-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await expect(page.locator("#safe-card")).not.toHaveAttribute("data-despoilerze-hidden");
+  } finally {
+    await harness.context.close();
+  }
+});
+
 test("content script hides YouTube F1 cards populated after initial render", async ({ browserName, playwright }) => {
   test.skip(browserName !== "chromium", "Chrome extensions can only be loaded in Chromium.");
 

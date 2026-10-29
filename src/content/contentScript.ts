@@ -6,6 +6,7 @@ import { scanDocument } from "./scanner";
 import { clearProcessed, queueDetachedOverlayUpdate, resetHiddenProtection, revealAll } from "./obfuscator";
 import { isYouTubePage } from "./containerSelection";
 import { YouTubeShortsTracker } from "./youtubeShorts";
+import { getContentRoots, isMSNPage } from "./msn";
 
 let settings: Settings | null = null;
 let scanQueued = false;
@@ -26,9 +27,57 @@ async function initialise(): Promise<void> {
 }
 
 function observeDocumentChanges(): void {
-  const observer = new MutationObserver(mutations => {
+  const observedRoots = new Map<ShadowRoot, MutationObserver>();
+  const pendingDefinitions = new Set<string>();
+  const customElementRegistry: CustomElementRegistry | null = window.customElements;
+  const observerOptions: MutationObserverInit = {
+    childList: true,
+    characterData: true,
+    subtree: true
+  };
+  if (isYouTubePage() || isMSNPage()) {
+    observerOptions.attributes = true;
+    observerOptions.attributeFilter = ["href", "aria-label", "title"];
+    if (isMSNPage()) observerOptions.attributeFilter.push("id");
+  }
+
+  function observeMSNRoots(root: ParentNode): void {
+    if (!isMSNPage()) return;
+    for (const current of getContentRoots(root)) {
+      if (current instanceof ShadowRoot && !observedRoots.has(current)) {
+        const shadowObserver = new MutationObserver(handleMutations);
+        observedRoots.set(current, shadowObserver);
+        shadowObserver.observe(current, observerOptions);
+        queueScan([current]);
+      }
+      // Lazy custom-element upgrades can attach a root without a light-DOM mutation.
+      if (!customElementRegistry) continue;
+      const undefinedElements = current.querySelectorAll(":not(:defined)");
+      for (const element of [...(current instanceof Element ? [current] : []), ...undefinedElements]) {
+        const name = element.localName;
+        if (!name.includes("-") || customElementRegistry.get(name) || pendingDefinitions.has(name)) continue;
+        pendingDefinitions.add(name);
+        void customElementRegistry.whenDefined(name).then(() => observeMSNRoots(document));
+      }
+    }
+  }
+
+  function handleMutations(mutations: MutationRecord[]): void {
     // Feed changes can move or remove hidden cards without resizing them.
     queueDetachedOverlayUpdate();
+    if (mutations.some(mutation => mutation.removedNodes.length > 0)) {
+      for (const [root, shadowObserver] of observedRoots) {
+        if (!root.host.isConnected) {
+          shadowObserver.disconnect();
+          observedRoots.delete(root);
+        }
+      }
+    }
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node instanceof Element) observeMSNRoots(node);
+      }
+    }
     if (!settings || !isCatchUpModeActive(settings)) return;
 
     // Reassess a reused Shorts player before painting the replacement video.
@@ -39,7 +88,7 @@ function observeDocumentChanges(): void {
     const changedRoots = new Set<ParentNode>();
 
     for (const mutation of mutations) {
-      if (mutation.target instanceof Element) {
+      if (mutation.target instanceof Element || mutation.target instanceof ShadowRoot) {
         changedRoots.add(mutation.target);
       } else if (mutation.target.parentElement) {
         changedRoots.add(mutation.target.parentElement);
@@ -55,14 +104,17 @@ function observeDocumentChanges(): void {
     if (changedRoots.size > 0) {
       queueScan(Array.from(changedRoots));
     }
-  });
+  }
 
-  observer.observe(document.body, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    ...(isYouTubePage() ? { attributes: true, attributeFilter: ["href", "aria-label", "title"] } : {})
-  });
+  const observer = new MutationObserver(handleMutations);
+  observer.observe(document.body, observerOptions);
+  observeMSNRoots(document);
+  if (isMSNPage() && !customElementRegistry) {
+    // Some content-script worlds expose no registry. Only newly found roots queue scans.
+    window.setInterval(() => {
+      if (!document.hidden && settings && isCatchUpModeActive(settings)) observeMSNRoots(document);
+    }, 1000);
+  }
 
   if (isYouTubePage()) {
     window.addEventListener("popstate", () => runScan());

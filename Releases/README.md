@@ -1,12 +1,20 @@
 # Releases
 
-Release assets for store submission and archive use.
+Release assets for local testing, store submission and archive use. A package in this directory does not imply store publication.
 
-The current published extension is **v0.5.4**, confirmed in the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof) on 26 September 2026. [v0.5.4 is also the latest GitHub release](https://github.com/AnthonyPWatts/Despoilerize/releases/tag/v0.5.4); [v0.5.3](https://github.com/AnthonyPWatts/Despoilerize/releases/tag/v0.5.3) is available as a historical release. Both GitHub releases were published on 26 September 2026.
+For the published extension, use the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof). Earlier release notes retain their dated submission records.
+
+## v1.2 — unpublished test build
+
+- [v1.2.0 changes, Edge installation and testing instructions](./v1.2/README.md)
+- [v1.2.0 Chrome/Edge test package](./v1.2/despoilerize-v1.2.0-chrome-web-store.zip)
+- [Package checksum](./v1.2/SHA256SUMS.txt)
+
+This build adds MSN support and is available for manual testing. It has not been submitted to a store or published as a GitHub release.
 
 ## v1.1
 
-- [v1.1.0 release notes and verification](./v1.1/README.md) — submitted on 27 September 2026; pending review, with automatic publication after approval
+- [v1.1.0 release notes and verification](./v1.1/README.md) — historical submission record from 27 September 2026
 - [v1.1.0 Chrome Web Store package](./v1.1/despoilerize-v1.1.0-chrome-web-store.zip)
 - [Submitted store listing and reviewer instructions](./v1.1/STORE-LISTING.md)
 - [Package checksum](./v1.1/SHA256SUMS.txt)

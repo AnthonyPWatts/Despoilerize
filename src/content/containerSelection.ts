@@ -1,3 +1,5 @@
+import { closestContentElement, findMSNContainer, isMSNPage } from "./msn";
+
 const usefulContainerSelectors = [
   "article",
   "[role='article']",
@@ -101,6 +103,11 @@ const ignoredChromeSelectors = [
 ];
 
 export function findBestContainer(element: HTMLElement): HTMLElement {
+  if (isMSNPage()) {
+    const msnContainer = findMSNContainer(element);
+    if (msnContainer && !isSiteChrome(msnContainer)) return msnContainer;
+  }
+
   /*
    * Google Search has very nested result cards. If we blur the nearest generic
    * child, the headline/snippet siblings can remain visible. So, on Google
@@ -191,7 +198,7 @@ export function findGoogleSearchResultContainer(element: HTMLElement): HTMLEleme
 export function isSiteChrome(element: HTMLElement): boolean {
   return ignoredChromeSelectors.some(selector => {
     try {
-      return !!element.closest(selector);
+      return !!closestContentElement(element, selector);
     } catch {
       return false;
     }

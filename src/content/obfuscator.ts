@@ -1,5 +1,6 @@
 import type { RiskResult } from "../shared/types";
 import { isGoogleSearchPage, isYouTubePage } from "./containerSelection";
+import { closestContentElement, getContentRoots, getMSNStorySignature, isMSNPage } from "./msn";
 
 const SHELL_CLASS = "despoilerze-shell";
 const WRAPPER_CLASS = "despoilerze-wrapper";
@@ -14,11 +15,12 @@ const REVEALED_ATTR = "data-despoilerze-revealed";
 let nextTargetId = 1;
 const detachedOverlays = new Map<HTMLElement, HTMLElement>();
 const youtubeProtection = new WeakMap<HTMLElement, { identity: string; signature: string }>();
+const msnProtection = new WeakMap<HTMLElement, string>();
 let overlayResizeObserver: ResizeObserver | null = null;
 let overlayUpdateFrame: number | null = null;
 
-export function injectStyles(): void {
-  if (document.getElementById("despoilerze-style")) return;
+export function injectStyles(root: Document | ShadowRoot = document): void {
+  if (root.querySelector("#despoilerze-style")) return;
 
   const style = document.createElement("style");
   style.id = "despoilerze-style";
@@ -123,7 +125,7 @@ export function injectStyles(): void {
       background: rgba(255,255,255,0.24) !important;
     }
   `;
-  document.documentElement.appendChild(style);
+  (root instanceof Document ? root.documentElement : root).appendChild(style);
 }
 
 export function markProcessed(element: HTMLElement): void {
@@ -140,9 +142,29 @@ export function clearProcessed(root: ParentNode = document): void {
     root.removeAttribute(PROCESSED_ATTR);
   }
 
-  root.querySelectorAll?.(`[${PROCESSED_ATTR}]`).forEach(element => {
-    element.removeAttribute(PROCESSED_ATTR);
-  });
+  for (const current of getContentRoots(root)) {
+    current.querySelectorAll(`[${PROCESSED_ATTR}]`).forEach(element => {
+      element.removeAttribute(PROCESSED_ATTR);
+    });
+  }
+}
+
+export function refreshMSNProtection(root: ParentNode): void {
+  if (!isMSNPage()) return;
+  const selector = `[${HIDDEN_ATTR}='true'], [${REVEALED_ATTR}='true']`;
+  const targets = new Set<HTMLElement>();
+  for (const current of getContentRoots(root)) {
+    current.querySelectorAll<HTMLElement>(selector).forEach(target => targets.add(target));
+  }
+  const element = root instanceof ShadowRoot ? root.host : root;
+  if (element instanceof Element) {
+    const ancestor = closestContentElement(element, selector);
+    if (ancestor) targets.add(ancestor);
+  }
+  for (const target of targets) {
+    const previous = msnProtection.get(target);
+    if (previous !== undefined && previous !== getMSNStorySignature(target)) resetProtection(target);
+  }
 }
 
 export function refreshYouTubeProtection(root: ParentNode): void {
@@ -171,10 +193,12 @@ export function refreshYouTubeProtection(root: ParentNode): void {
 }
 
 export function resetHiddenProtection(preservePendingShorts = false): void {
-  for (const target of document.querySelectorAll<HTMLElement>(`[${HIDDEN_ATTR}='true']`)) {
-    // Keep existing cover until the Shorts tracker can assess complete metadata.
-    if (preservePendingShorts && target.closest("[data-despoilerze-shorts-pending='true']")) continue;
-    resetProtection(target);
+  for (const root of getContentRoots()) {
+    for (const target of root.querySelectorAll<HTMLElement>(`[${HIDDEN_ATTR}='true']`)) {
+      // Keep existing cover until the Shorts tracker can assess complete metadata.
+      if (preservePendingShorts && target.closest("[data-despoilerze-shorts-pending='true']")) continue;
+      resetProtection(target);
+    }
   }
 }
 
@@ -213,12 +237,14 @@ export function isAlreadyHidden(element: HTMLElement): boolean {
 
 export function obfuscate(container: HTMLElement, risk: RiskResult): void {
   if (isAlreadyHidden(container)) return;
-  if (!container.parentElement) return;
+  if (!container.parentNode) return;
 
   injectStyles();
+  const root = container.getRootNode();
+  if (root instanceof ShadowRoot) injectStyles(root);
 
   // Preserve the host's grid/flex children and parent-dependent sizing rules.
-  if (isGoogleSearchPage() || isYouTubePage()) {
+  if (isGoogleSearchPage() || isYouTubePage() || isMSNPage()) {
     obfuscateWithDetachedOverlay(container, risk);
     return;
   }
@@ -229,7 +255,7 @@ export function obfuscate(container: HTMLElement, risk: RiskResult): void {
 
   const overlay = createOverlay(container, risk);
 
-  container.parentElement.insertBefore(shell, container);
+  container.parentNode.insertBefore(shell, container);
   shell.appendChild(overlay);
   shell.appendChild(container);
 
@@ -299,6 +325,7 @@ function hideContainer(container: HTMLElement, risk: RiskResult): void {
   container.setAttribute("data-despoilerze-score", String(risk.score));
   container.setAttribute("data-despoilerze-reasons", risk.reasons.join(" | "));
   rememberYouTubeProtection(container);
+  if (isMSNPage()) msnProtection.set(container, getMSNStorySignature(container));
 }
 
 function positionDetachedOverlay(overlay: HTMLElement, container: HTMLElement): void {
@@ -367,6 +394,7 @@ export function reveal(container: HTMLElement): void {
   container.setAttribute(REVEALED_ATTR, "true");
   restoreContainer(container);
   rememberYouTubeProtection(container);
+  if (isMSNPage()) msnProtection.set(container, getMSNStorySignature(container));
 }
 
 export function resetProtection(container: HTMLElement): void {
@@ -376,6 +404,7 @@ export function resetProtection(container: HTMLElement): void {
   container.removeAttribute("data-despoilerze-reasons");
   clearProcessed(container);
   youtubeProtection.delete(container);
+  msnProtection.delete(container);
 }
 
 function restoreContainer(container: HTMLElement): void {
@@ -397,8 +426,10 @@ function restoreContainer(container: HTMLElement): void {
 }
 
 export function revealAll(): void {
-  for (const element of Array.from(document.querySelectorAll(`[${HIDDEN_ATTR}="true"]`))) {
-    reveal(element as HTMLElement);
+  for (const root of getContentRoots()) {
+    for (const element of root.querySelectorAll<HTMLElement>(`[${HIDDEN_ATTR}="true"]`)) {
+      reveal(element);
+    }
   }
 }
 

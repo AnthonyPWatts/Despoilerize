@@ -3,7 +3,8 @@ import { scoreText } from "../rules/scoring";
 import { isCatchUpModeActive } from "../shared/storage";
 import { isTrustedHostname } from "../shared/protectionState";
 import { findBestContainer, isGoogleSearchPage, isGuardianPage, isSiteChrome } from "./containerSelection";
-import { isAlreadyHidden, isProcessed, markProcessed, obfuscate, refreshYouTubeProtection } from "./obfuscator";
+import { isAlreadyHidden, isProcessed, markProcessed, obfuscate, refreshMSNProtection, refreshYouTubeProtection } from "./obfuscator";
+import { closestContentElement, findMSNCandidates, getMSNStoryText, isMSNPage } from "./msn";
 
 const candidateSelectors = [
   "article",
@@ -34,6 +35,7 @@ export function scanDocument(settings: Settings, rulePacks: RulePack[], root: Pa
   if (isTrustedSite(settings)) return;
 
   refreshYouTubeProtection(root);
+  refreshMSNProtection(root);
 
   scanGoogleSportsModules(settings, rulePacks, root);
   scanGoogleSpoilerLinks(settings, rulePacks, root);
@@ -51,7 +53,7 @@ export function scanDocument(settings: Settings, rulePacks: RulePack[], root: Pa
     }
     if (!isVisible(candidate)) continue;
 
-    if (candidate.closest("[data-despoilerze-hidden='true'], [data-despoilerze-shell='true'], [data-despoilerze-revealed='true']")) {
+    if (closestContentElement(candidate, "[data-despoilerze-hidden='true'], [data-despoilerze-shell='true'], [data-despoilerze-revealed='true']")) {
       markProcessed(candidate);
       continue;
     }
@@ -72,7 +74,7 @@ export function scanDocument(settings: Settings, rulePacks: RulePack[], root: Pa
     if (risk.shouldHide) {
       const container = findBestContainer(candidate);
 
-      if (!container.closest("[data-despoilerze-hidden='true'], [data-despoilerze-shell='true'], [data-despoilerze-revealed='true']") && !isSiteChrome(container)) {
+      if (!closestContentElement(container, "[data-despoilerze-hidden='true'], [data-despoilerze-shell='true'], [data-despoilerze-revealed='true']") && !isSiteChrome(container)) {
         obfuscate(container, risk);
       }
     }
@@ -82,6 +84,8 @@ export function scanDocument(settings: Settings, rulePacks: RulePack[], root: Pa
 }
 
 function findCandidates(root: ParentNode): Element[] {
+  if (isMSNPage()) return findMSNCandidates(root);
+
   const candidates = new Set<Element>();
 
   if (root instanceof Element) {
@@ -388,6 +392,8 @@ function isGoogleSearchPageLevelContainer(element: HTMLElement): boolean {
 }
 
 function extractText(element: HTMLElement): string {
+  if (isMSNPage()) return getMSNStoryText(element);
+
   const aria = element.getAttribute("aria-label") ?? "";
   const title = element.getAttribute("title") ?? "";
   const text = element.innerText ?? element.textContent ?? "";

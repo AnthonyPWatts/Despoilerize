@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head><title>MSN synthetic feed</title></head>
+<body>
+  <!-- Synthetic markup based on MSN's open shadow roots inspected on 29 October 2026. -->
+  <entry-point>
+    <template shadowrootmode="open">
+      <style>:host { display: block; } nav { height: 40px; }</style>
+      <nav><a id="nav-link" href="/en-gb/sport/formula1/ar-navigation">Formula 1 wins and results</a></nav>
+      <main id="feed-main">
+        <cs-responsive-feed-layout>
+          <template shadowrootmode="open">
+            <style>
+              :host { display: grid; grid-template-columns: repeat(3, 300px); gap: 16px; }
+              cs-responsive-card { display: block; min-height: 180px; }
+            </style>
+            <cs-responsive-card id="spoiler-card" role="article" title="Verstappen wins Formula 1 Grand Prix" style="grid-area: 1 / 1;">
+              <template shadowrootmode="open">
+                <style>.heading { display: block; min-height: 180px; } img { width: 280px; height: 100px; }</style>
+                <a id="heading" class="heading" href="/en-gb/sport/formula1/result/ar-spoiler">
+                  <img alt="Race podium" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='100'%3E%3Crect width='280' height='100' fill='teal'/%3E%3C/svg%3E">
+                  <span>Verstappen wins Formula 1 Grand Prix</span>
+                </a>
+              </template>
+            </cs-responsive-card>
+            <cs-responsive-card id="safe-card" role="article" title="Formula 1 weekend preview and start time">
+              <template shadowrootmode="open">
+                <a class="heading" href="/en-gb/sport/formula1/preview/ar-safe">Formula 1 weekend preview and start time</a>
+              </template>
+            </cs-responsive-card>
+            <cs-responsive-card id="unrelated-card" role="article" title="Rail timetable changes announced for weekend services">
+              <template shadowrootmode="open">
+                <style>/* Formula 1 wins must not be read from stylesheet text. */</style>
+                <a class="heading" href="/en-gb/news/rail/ar-unrelated">Rail timetable changes announced for weekend services</a>
+              </template>
+            </cs-responsive-card>
+            <cs-responsive-card id="digest" role="article" no-content>
+              <digest-card>
+                <template shadowrootmode="open">
+                  <h2>Top stories</h2>
+                  <responsive-list>
+                    <template shadowrootmode="open">
+                      <style>[role='listitem'] { display: block; min-height: 120px; }</style>
+                      <div role="list">
+                        <div id="spoiler-row" role="listitem">
+                          <a class="articleContent" href="/en-gb/sport/formula1/qualifying/ar-qualifying" title="Norris takes pole position in Formula 1 qualifying">
+                            <span>Norris takes pole position in Formula 1 qualifying</span>
+                          </a>
+                        </div>
+                        <div id="safe-row" role="listitem">
+                          <a class="articleContent" href="/en-gb/news/weather/ar-weather">Sunny weather forecast for the weekend</a>
+                        </div>
+                      </div>
+                    </template>
+                  </responsive-list>
+                </template>
+              </digest-card>
+            </cs-responsive-card>
+          </template>
+        </cs-responsive-feed-layout>
+      </main>
+    </template>
+  </entry-point>
+</body>
+</html>
