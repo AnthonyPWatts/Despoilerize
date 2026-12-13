@@ -10,7 +10,7 @@ On 13 December 2026 the [Chrome Web Store](https://chromewebstore.google.com/det
 
 ## Local release candidate
 
-**v1.2.1** adds [current-page filtering status](#is-this-page-being-filtered), MSN website support, per-topic pauses, live Formula 1 protection and updated topic data. See the [candidate notes and test instructions](./Releases/v1.2/RELEASE-1.2.1.md). This build has not been submitted or published. The [v1.2.0 MSN test build](./Releases/v1.2/README.md) remains available separately.
+**v1.2.1** adds [current-page filtering status](#is-this-page-being-filtered), optional MSN website support, per-topic pauses, live Formula 1 protection and updated topic data. See the [candidate notes and test instructions](./Releases/v1.2/RELEASE-1.2.1.md). This build has not been submitted or published. The [v1.2.0 MSN test build](./Releases/v1.2/README.md) remains available separately.
 
 ## See it in use
 
@@ -60,13 +60,15 @@ The **Global session** panel shows your schedule and temporary overrides across 
 | All topics paused or No topics selected | Choose **Manage topics** to resume or select a topic. Custom terms can still run on their own. |
 | Protection is off | Check the next session or start protection from the popup. |
 
+After upgrading, reload any supported tabs you already had open and check for **Filtering this page**. Old blurs can remain visible even when the new scanner has not started.
+
 **Reveal page** is only available while filtering is confirmed. You can always change the schedule and open settings.
 
 ### Edge new tab
 
 Edge’s built-in MSN feed can show spoilers even when filtering works on the MSN website. To keep your search box and quick links but hide the feed, open **Page settings** (the cog on a new tab) and turn **Show feed** off or choose **Content off**. The controls vary by version and organisation.
 
-[Open the MSN website](https://www.msn.com/) and check the popup there. DeSpoilerize leaves your new tab and browser settings alone.
+For the website, choose **Settings → Supported sites → Allow MSN**, approve access in your browser, then [open MSN](https://www.msn.com/) and check the popup. DeSpoilerize leaves your new tab and browser settings alone.
 
 ## Pausing one topic
 
@@ -154,7 +156,7 @@ The command requires internet access and fails if the required thumbnails, signe
 
 ## Current limitations
 
-- Host permissions are currently scoped to Google Search, Google News, BBC, YouTube, The Guardian and MSN.
+- Required site access covers Google Search, Google News, BBC, YouTube and The Guardian. The two MSN hosts and the scripting permission used to register the MSN scanner are optional.
 - The scanner is intentionally aggressive in Lockdown mode.
 - Automated site checks use synthetic fixtures; broader real browsing checks remain useful as supported sites change their layouts.
 - It does not yet use official race calendars or event windows.
@@ -166,7 +168,7 @@ The command requires internet access and fails if the required thumbnails, signe
 2. Open settings and choose a protection schedule.
 3. Set sensitivity to Lockdown.
 4. Confirm settings changes save automatically without a separate save step.
-5. Visit YouTube, Google News, BBC Sport, The Guardian, MSN or Google Search.
+5. Visit YouTube, Google News, BBC Sport, The Guardian or Google Search. For MSN, [allow access first](#msn-verification).
 6. Search or browse for protected topics such as F1, Football World Cup, or Reality TV.
 7. Confirm likely spoiler cards are blurred while safe preview/how-to-watch pages remain usable in Balanced mode.
 8. Use Reveal once or Reveal all on page.
@@ -217,19 +219,20 @@ This version only runs on sites covered by the extension's host permissions:
 - Google News
 - BBC
 - The Guardian
-- MSN (`www.msn.com` and `msn.com`, including regional paths such as `/en-gb`)
+- Optional MSN website (`www.msn.com` and `msn.com`, including regional paths such as `/en-gb`)
 - YouTube
 
 ### MSN verification
 
 MSN support in local builds scans story cards and digest rows, including headlines inside nested open shadow roots. It follows newly inserted cards and lazy component upgrades, blurs complete cards without changing their grid placement, and supports the existing reveal and per-site filtering controls. See [Edge new tab](#edge-new-tab) for the separate built-in feed. Closed shadow roots and text burnt into images cannot be read.
 
-After building and reloading the unpacked extension, reload the MSN tab:
+In **Settings → Supported sites**, choose **Allow MSN** and approve the browser prompt. Reload open MSN tabs. **Filter** controls the synced site preference. **Remove MSN access** revokes permission in this browser. Importing settings cannot grant access.
 
 1. Choose **Always on**, enable Formula 1 and set sensitivity to Balanced. Browse MSN home, sport and entertainment feeds. Result headlines and thumbnails should blur together; previews and unrelated stories should remain visible.
 2. Scroll to load more stories and let the lead-story carousel advance. Check that new matching cards are protected and removed cards leave no warning controls behind.
 3. Use **Reveal once**, then **Reveal all on page**. Confirm the layout stays in place and deliberately revealed stories stay visible during feed updates.
 4. Toggle MSN filtering, protection and sensitivity in settings without refreshing the page. Existing cards should respond; selecting **I'm caught up** should clear current protection.
+5. Return to the active schedule and confirm MSN is filtering again. Choose **Remove MSN access**. Existing blurs should clear on MSN and the popup should no longer confirm filtering. Reload MSN, then check that a supported BBC or YouTube page still filters. Declining **Allow MSN** should leave other sites and saved settings unchanged.
 
 Automated MSN checks use synthetic fixtures based on the open shadow-root structure inspected on 29 October 2026. They cover card and digest selection, dynamic feeds, reveal controls, settings changes and layout. They do not cover every personalised feed or browser new-tab surface.
 

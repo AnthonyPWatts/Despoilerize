@@ -54,13 +54,18 @@ describe("MSN support", () => {
     } as DOMRect);
   });
 
-  it("allows both MSN hosts in the content script, permissions and settings toggle", () => {
+  it("keeps the seven v1.1.0 hosts required and both MSN hosts optional", () => {
     const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
+    const required = [
+      "www.google.com", "www.google.co.uk", "www.bbc.co.uk", "www.bbc.com",
+      "www.youtube.com", "www.theguardian.com", "news.google.com"
+    ].map(domain => `https://${domain}/*`);
+    expect(manifest.permissions).toEqual(["storage", "alarms"]);
+    expect(manifest.host_permissions).toEqual(required);
+    expect(manifest.content_scripts.flatMap((script: { matches: string[] }) => script.matches)).toEqual(required);
+    expect(manifest.optional_permissions).toEqual(["scripting"]);
+    expect(manifest.optional_host_permissions).toEqual(["https://www.msn.com/*", "https://msn.com/*"]);
     expect(supportedSites.find(site => site.id === "msn")?.domains).toEqual(["www.msn.com", "msn.com"]);
-    for (const domain of ["www.msn.com", "msn.com"]) {
-      expect(manifest.host_permissions).toContain(`https://${domain}/*`);
-      expect(manifest.content_scripts[0].matches).toContain(`https://${domain}/*`);
-    }
   });
 
   it("hides whole story cards and individual digest rows across nested shadow roots", () => {

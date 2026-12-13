@@ -1,5 +1,5 @@
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Settings } from "../../src/shared/types";
@@ -516,8 +516,37 @@ test("content script runs on The Guardian and hides Guardian story cards", async
   }
 });
 
-test("MSN shadow-root feeds preserve layout, follow updates and respond to reveal and site settings", async ({ playwright }) => {
+test("MSN stays optional when access is declined", async ({ playwright }) => {
   const harness = await launchExtension(playwright);
+  try {
+    const options = await harness.context.newPage();
+    await options.goto(extensionUrl(harness.extensionId, "src/options/index.html"));
+    const before = await readSettings(options);
+    await expect(options.locator("#msn-status")).toContainText("Off in this browser");
+    const toggle = options.locator(".site-toggle-card", { hasText: "MSN" }).locator("input");
+    await expect(toggle).toBeDisabled();
+    await options.evaluate(() => {
+      // Native permission dialogs are outside Playwright's page. Simulate declining one.
+      Object.assign(chrome.permissions, { request: async (requested: chrome.permissions.Permissions) => {
+        document.body.dataset.requested = JSON.stringify(requested);
+        return false;
+      } });
+    });
+    await options.getByRole("button", { name: "Allow MSN" }).click();
+    await expect(options.locator("#msn-status")).toContainText("Permission declined");
+    expect(JSON.parse((await options.locator("body").getAttribute("data-requested"))!)).toEqual({
+      origins: ["https://www.msn.com/*", "https://msn.com/*"], permissions: ["scripting"]
+    });
+    await expect(toggle).toBeDisabled();
+    expect(await readSettings(options)).toEqual(before);
+    expect((await options.evaluate(() => chrome.permissions.getAll())).origins?.some(host => host.includes("msn.com"))).toBe(false);
+  } finally {
+    await harness.context.close();
+  }
+});
+
+test("MSN shadow-root feeds preserve layout, follow updates and respond to reveal and site settings", async ({ playwright }) => {
+  const harness = await launchExtension(playwright, true);
   try {
     const saved: Settings = {
       catchUpMode: { enabled: false, sensitivity: "balanced" },
@@ -606,8 +635,8 @@ test("MSN shadow-root feeds preserve layout, follow updates and respond to revea
   }
 });
 
-test("content script also runs on the bare MSN host", async ({ playwright }) => {
-  const harness = await launchExtension(playwright);
+test("bare MSN stops scanning on removal and stays off after a reload", async ({ playwright }) => {
+  const harness = await launchExtension(playwright, true);
   try {
     await writeSettings(harness.extensionPage, {
       catchUpMode: { enabled: true, sensitivity: "balanced" },
@@ -619,6 +648,23 @@ test("content script also runs on the bare MSN host", async ({ playwright }) => 
     await page.goto("https://msn.com/en-us");
     await expect(page.locator("#spoiler-card")).toHaveAttribute("data-despoilerze-hidden", "true");
     await expect(page.locator("#safe-card")).not.toHaveAttribute("data-despoilerze-hidden");
+    const options = await harness.context.newPage();
+    await options.goto(extensionUrl(harness.extensionId, "src/options/index.html"));
+    await expect(options.locator("#msn-status")).toContainText("Allowed in this browser");
+    await options.evaluate(() => chrome.permissions.remove({ origins: ["https://www.msn.com/*"] }));
+    await expect(options.locator("#msn-status")).toContainText("Only msn.com is allowed");
+    const scripts = await options.evaluate(() => chrome.scripting.getRegisteredContentScripts());
+    expect(scripts.map(script => script.matches)).toEqual([["https://msn.com/*"]]);
+    await expect(page.locator("#spoiler-card")).toHaveAttribute("data-despoilerze-hidden", "true");
+    await options.getByRole("button", { name: "Remove MSN access" }).click();
+    await expect(options.locator("#msn-status")).toContainText("Off in this browser");
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
+    const granted = await options.evaluate(() => chrome.permissions.getAll());
+    expect(granted.origins).toHaveLength(7);
+    expect(granted.permissions).not.toContain("scripting");
+    await page.reload();
+    await expect(page.locator("#spoiler-card")).toBeAttached();
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
   } finally {
     await harness.context.close();
   }
@@ -1081,21 +1127,48 @@ async function youtubeCardGeometry(page: Page) {
   }));
 }
 
-async function launchExtension(playwright: PlaywrightApi): Promise<ExtensionHarness> {
+async function launchExtension(playwright: PlaywrightApi, allowMsn = false): Promise<ExtensionHarness> {
   const userDataDir = await mkdtemp(join(tmpdir(), "despoilerize-e2e-"));
-  const context = await playwright.chromium.launchPersistentContext(userDataDir, {
+  const path = allowMsn ? await mkdtemp(join(tmpdir(), "despoilerize-msn-")) : extensionPath;
+  const launch = () => playwright.chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
     args: [
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`
+      `--disable-extensions-except=${path}`,
+      `--load-extension=${path}`
     ]
   });
 
+  if (allowMsn) {
+    // Seed only the host grants in a disposable profile, then restore the real manifest
+    // before clicking Allow MSN. Headless Chromium cannot accept native host prompts.
+    await cp(extensionPath, path, { recursive: true });
+    const file = join(path, "manifest.json");
+    const original = await readFile(file, "utf8");
+    const seed = JSON.parse(original);
+    seed.host_permissions.push(...seed.optional_host_permissions);
+    delete seed.optional_host_permissions;
+    await writeFile(file, JSON.stringify(seed));
+    const temporary = await launch();
+    try {
+      await getExtensionId(temporary);
+    } finally {
+      await temporary.close();
+      await writeFile(file, original);
+    }
+  }
+  const context = await launch();
   const extensionId = await getExtensionId(context);
   const extensionPage = await context.newPage();
   await extensionPage.goto(extensionUrl(extensionId, "assets/storage.js"));
   await expect.poll(async () => (await readSettings(extensionPage))?.catchUpMode.schedule?.mode).toBe("weekend");
+  if (allowMsn) {
+    const options = await context.newPage();
+    await options.goto(extensionUrl(extensionId, "src/options/index.html"));
+    await options.getByRole("button", { name: "Allow MSN" }).click();
+    await expect(options.locator("#msn-status")).toContainText("Allowed in this browser");
+    await options.close();
+  }
 
   return {
     context,

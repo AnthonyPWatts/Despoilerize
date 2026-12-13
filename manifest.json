@@ -4,6 +4,8 @@
   "version": "1.2.1",
   "description": "Spoiler protection for sport and entertainment browsing.",
   "permissions": ["storage", "alarms"],
+  "optional_permissions": ["scripting"],
+  "optional_host_permissions": ["https://www.msn.com/*", "https://msn.com/*"],
   "host_permissions": [
     "https://www.google.com/*",
     "https://www.google.co.uk/*",
@@ -11,8 +13,6 @@
     "https://www.bbc.com/*",
     "https://www.youtube.com/*",
     "https://www.theguardian.com/*",
-    "https://www.msn.com/*",
-    "https://msn.com/*",
     "https://news.google.com/*"
   ],
   "background": {
@@ -38,8 +38,6 @@
       "https://www.bbc.com/*",
       "https://www.youtube.com/*",
       "https://www.theguardian.com/*",
-      "https://www.msn.com/*",
-      "https://msn.com/*",
       "https://news.google.com/*"
     ],
     "js": ["assets/contentScript.js"],

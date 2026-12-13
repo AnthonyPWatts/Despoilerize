@@ -10,6 +10,7 @@ import { YouTubeShortsTracker } from "./youtubeShorts";
 import { getContentRoots, isMSNPage } from "./msn";
 
 let settings: Settings | null = null;
+let stopObserving: (() => void) | undefined;
 let scanned = false;
 let refresh: Promise<void>;
 let scanQueued = false;
@@ -17,9 +18,7 @@ const pendingScanRoots = new Set<ParentNode>();
 const shortsTracker = new YouTubeShortsTracker();
 
 async function initialise(): Promise<void> {
-  settings = await getSettings();
-  observeDocumentChanges();
-  scanPage();
+  await refreshSettings();
   // A restored document may have missed a settings change while it was cached.
   window.addEventListener("pageshow", event => {
     if (event.persisted) refresh = refreshSettings().then(reportReady);
@@ -32,7 +31,7 @@ function reportReady(): void {
   void chrome.runtime.sendMessage({ type: "DESPOILERZE_PAGE_READY" }).catch(() => {});
 }
 
-function observeDocumentChanges(): void {
+function observeDocumentChanges(): () => void {
   const observedRoots = new Map<ShadowRoot, MutationObserver>();
   const pendingDefinitions = new Set<string>();
   const customElementRegistry: CustomElementRegistry | null = window.customElements;
@@ -48,7 +47,7 @@ function observeDocumentChanges(): void {
   }
 
   function observeMSNRoots(root: ParentNode): void {
-    if (!isMSNPage()) return;
+    if (!settings || !isMSNPage()) return;
     for (const current of getContentRoots(root)) {
       if (current instanceof ShadowRoot && !observedRoots.has(current)) {
         const shadowObserver = new MutationObserver(handleMutations);
@@ -115,9 +114,10 @@ function observeDocumentChanges(): void {
   const observer = new MutationObserver(handleMutations);
   observer.observe(document.body, observerOptions);
   observeMSNRoots(document);
+  let poll: number | undefined;
   if (isMSNPage() && !customElementRegistry) {
     // Some content-script worlds expose no registry. Only newly found roots queue scans.
-    window.setInterval(() => {
+    poll = window.setInterval(() => {
       if (!document.hidden && settings && isCatchUpModeActive(settings)) observeMSNRoots(document);
     }, 1000);
   }
@@ -125,6 +125,12 @@ function observeDocumentChanges(): void {
   if (isYouTubePage()) {
     window.addEventListener("popstate", () => runScan());
   }
+  return () => {
+    observer.disconnect();
+    for (const shadowObserver of observedRoots.values()) shadowObserver.disconnect();
+    window.clearInterval(poll);
+    pendingScanRoots.clear();
+  };
 }
 
 function runScan(roots: ParentNode[] = [document]): void {
@@ -169,19 +175,37 @@ function pageStatus() {
 
 async function refreshSettings(): Promise<void> {
   scanned = false;
+  if (isMSNPage()) {
+    const access = await chrome.runtime.sendMessage({ type: "DESPOILERZE_CHECK_MSN" }).catch(() => null);
+    if (!access?.ok) {
+      stopObserving?.();
+      stopObserving = undefined;
+      if (settings) {
+        settings = null;
+        resetHiddenProtection(false);
+        clearProcessed();
+      }
+      return;
+    }
+  }
   settings = await getSettings();
   // Re-evaluate automatic hides without treating the change as a deliberate reveal.
-  resetHiddenProtection(getScannerStatus(settings, location.hostname) === "filtering");
-  clearProcessed();
+  if (stopObserving) {
+    resetHiddenProtection(getScannerStatus(settings, location.hostname) === "filtering");
+    clearProcessed();
+  } else {
+    stopObserving = observeDocumentChanges();
+  }
   scanPage();
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
+  const msnChanged = message?.type === "DESPOILERZE_MSN_CHANGED";
+  if (message?.type === "DESPOILERZE_SETTINGS_CHANGED" || (msnChanged && isMSNPage())) {
     refresh = refresh.then(refreshSettings, refreshSettings);
   }
 
-  if (message?.type === "DESPOILERZE_GET_PAGE_STATUS" || message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
+  if (msnChanged || message?.type === "DESPOILERZE_GET_PAGE_STATUS" || message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
     void refresh.then(() => sendResponse({ status: pageStatus() }), () => sendResponse({ status: "unconfirmed" }));
     return true;
   }

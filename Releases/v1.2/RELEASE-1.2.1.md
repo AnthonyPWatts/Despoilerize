@@ -4,12 +4,12 @@ Prepared locally on 13 December 2026. No store submission, public tag or GitHub 
 
 The candidate ZIP is held locally pending release approval. The [previous MSN test package](./README.md) is still available for comparison.
 
-SHA-256 of the verified local archive `despoilerize-v1.2.1-chrome-web-store.zip` is `f9691a43fce6524679e2b9a9e7a2a71a9aaffeada2df79a20dc8c264611fcba0`. A fresh build may have different ZIP timestamps.
+SHA-256 of the verified local archive `despoilerize-v1.2.1-chrome-web-store.zip` is `6702846777c24e881b9bd1920c2b089ada8314ab4d2c497acb4d77e6f0bb6c55`. A fresh build may have different ZIP timestamps.
 
 ## Changes since the store version
 
 - [#9](https://github.com/AnthonyPWatts/Despoilerize/issues/9) adds [page status](../../README.md#is-this-page-being-filtered) to the popup, toolbar icon and tooltip. **Filtering this page** requires confirmation from the current document. The global session stays visible separately. **Reveal page** is disabled without confirmation.
-- MSN website cards and digest rows are covered, including dynamic updates and nested open shadow roots. The two additional hosts since v1.1.0 are `https://www.msn.com/*` and `https://msn.com/*`. Edge’s built-in new tab remains outside coverage. Settings explain how to hide its feed and link to the MSN website.
+- MSN website filtering is optional. In **Settings → Supported sites**, choose **Allow MSN**, approve access and reload open MSN tabs. The scanner covers story cards and digest rows, including dynamic updates and nested open shadow roots. **Remove MSN access** revokes permission in this browser. Edge’s built-in new tab remains outside coverage.
 - **Pause until** suspends one selected topic. The saved schedule, other topics and custom terms continue to work. Protection for that topic follows the normal schedule again from local midnight at the start of the chosen date. **Resume** cancels it early.
 - Balanced Formula 1 detection recognises race-lead changes and spin-offs in racing context. The reported [BBC News headline](https://github.com/AnthonyPWatts/Despoilerize/issues/8) now matches without lowering the overall threshold.
 - The Formula 1 pack now requires another F1 clue when a headline or channel mentions “FIA”, “sprint” or “sprint race”. This reduces false positives on rally and athletics videos. A sprint result with no other F1 context may stay visible.
@@ -23,18 +23,18 @@ SHA-256 of the verified local archive `despoilerize-v1.2.1-chrome-web-store.zip`
 | `npm audit` | Zero reported vulnerabilities |
 | `npm run typecheck` | Passed |
 | `npm test -- --maxWorkers=2` | 727 passed across 18 files |
-| `npm run test:e2e` | 25 passed in headless Chromium using isolated profiles and synthetic pages |
-| `npm run package:chrome` | 133,647-byte ZIP. All 46 files matched the tested build. The root manifest, package metadata and lockfile agree on 1.2.1. No permission changes from 1.2.0. |
+| `npm run test:e2e` | 26 passed in headless Chromium using isolated profiles and synthetic pages |
+| `npm run package:chrome` | 134,993-byte ZIP. All 46 files matched the tested build. The root manifest, package metadata and lockfile agree on 1.2.1. Required permissions and static content scripts match v1.1.0. |
 
 The Chromium suite opens the actual toolbar popup, ends a session and checks that hidden cards are revealed. A second test keeps the popup visible across navigation, reloads and tab changes. It checks the tooltip and **Reveal page** on a clean page with zero matches, a disabled site, a browser page and an unsupported website. Unit tests simulate withheld access, silent tabs, malformed replies and a late reply during navigation.
 
-In headless Edge 159.0.4402.55, synthetic feeds at `www.msn.com/en-gb` and `msn.com/en-us` each hid two test stories and showed **Filtering this page**. The same fixture on a disabled BBC site showed **Filtering is off for this site**. The initial run used a temporary profile. Its sign-in state was not verified.
+Before MSN became optional, in headless Edge 159.0.4402.55, synthetic feeds at `www.msn.com/en-gb` and `msn.com/en-us` each hid two test stories and showed **Filtering this page**. The same fixture on a disabled BBC site showed **Filtering is off for this site**. The initial run used a temporary profile. Its sign-in state was not verified.
 
 The BBC News fixture covers the original wording, reveal, an updated headline and neighbouring layout. The topic test pauses F1 while keeping tennis protected, reloads settings and resumes protection on the open page. Unit tests cover midnight and competing alarms. The build reports an advisory about `__dirname` in the Vite configurations for a future loader.
 
 ### Browser checks for [#9](https://github.com/AnthonyPWatts/Despoilerize/issues/9)
 
-Headless Edge 159.0.4402.55 and Chromium 148.0.7778.96 loaded the unpacked candidate in temporary profiles. Each browser’s extension settings controlled access to `www.msn.com`. The global session stayed on throughout. After each change, the same MSN fixture was reloaded and the toolbar popup opened. The tooltip matched the popup, and the icon data sent to the browser matched the packaged icons.
+These checks preceded the switch to optional MSN access. Headless Edge 159.0.4402.55 and Chromium 148.0.7778.96 loaded the unpacked candidate in temporary profiles. Each browser’s extension settings controlled access to `www.msn.com`. The global session stayed on throughout. After each change, the same MSN fixture was reloaded and the toolbar popup opened. The tooltip matched the popup, and the icon data sent to the browser matched the packaged icons.
 
 | Browser site access | Popup and tooltip | Toolbar icon | Reveal page | Stories hidden |
 | --- | --- | --- | --- | --- |
@@ -54,11 +54,32 @@ With the revised rules, both exact videos stayed visible in live YouTube search 
 
 Switching Home topics reused previously blurred cards twice in Balanced and four times in Lockdown. All six replacements cleared. A genuine F1 sprint video remained protected in the Sprinting feed in Lockdown. Changing sensitivity, switching the topic, site and session off and on, and revealing one item worked without a reload. The original personalised feed could not be recreated exactly.
 
+### Upgrade from v1.1.0
+
+On 13 December 2026, headless Chromium 148.0.7778.96 and Edge 159.0.4402.55 loaded the archived v1.1.0 ZIP unpacked in disposable profiles. After saving preferences, each check replaced the unpacked files with the verified v1.2.1 candidate in the same directory, reloaded the extension in Developer mode and confirmed the extension ID stayed the same. Both browsers covered the seven original hosts, open tabs, MSN default access and browser restart with local fixtures. Chromium also covered restricted access, backups, topic pauses and timed sessions. [Chromium treats an unpacked reload as an update](https://developer.chrome.com/docs/extensions/reference/api/runtime#unpacked-extension-behavior).
+
+| Check | Result |
+| --- | --- |
+| Settings and backups | Topics, sensitivity, custom terms, disabled sites and schedules survived the upgrade and browser restart. A v1.1.0 export restored the original settings in v1.2.1. |
+| Sessions and alarms | Timed on and off overrides on a custom schedule and the daily **I'm caught up** state retained their alarm times. **Return to schedule** restored filtering. A short timed pause expired and filtering resumed on the same open BBC page. |
+| Topic pause after upgrade | The popup showed the saved date after restart. Early resume restored the previous settings. |
+| Original sites | Both Google Search hosts, Google News, both BBC hosts, The Guardian and YouTube each hid the test spoiler before the upgrade, after a reload and after restart. The seven grants, storage and alarms were unchanged. Neither MSN host nor scripting was granted. |
+| Restricted access | A profile restricted to The Guardian kept that choice across upgrade and restart. YouTube and both MSN hosts stayed blocked. |
+| Tabs already open | The new scanner could not confirm filtering until those tabs were refreshed. Previously blurred cards could still look protected. Reload open tabs after upgrading and check the popup. |
+
+### Optional MSN access
+
+The two MSN hosts and `scripting` use [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions). Installation, upgrade and settings import do not request them. **Filter** is a synced preference. Browser permissions stay separate.
+
+Headless Chromium could not accept the native site prompt. For the opt-in checks, separate disposable profiles in Chromium and Edge started with the two host grants preloaded. With the original candidate manifest restored, **Allow MSN** requested scripting and registered the scanner. Both MSN fixtures hid two stories each, including after restart without reopening Settings. In Chromium, removing one host narrowed the registration. **Remove MSN access** cleared the open pages, returned their status to **Can’t confirm filtering** and left BBC protection running. No MSN access remained after restart. The automated decline check simulated a negative browser response.
+
+The [store-managed update](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings#update-permissions) and first-time native confirmation remain unverified. Chromium [exempts unpacked installations from its permission increase check](https://github.com/chromium/chromium/blob/148.0.7778.96/chrome/browser/extensions/chrome_extension_registrar_delegate.cc#L487-L541).
+
 ## Before submission
 
 Use a clean Chrome or Edge profile. Extract the ZIP, open the extensions page, enable Developer mode and load the folder containing `manifest.json`. Confirm the popup reports **v1.2.1**. If testing in a profile with an existing installation, export settings first and avoid running both copies together.
 
-1. Check the BBC News homepage during live coverage and try the [MSN website checks](../../README.md#msn-verification) in Edge. The original personalised feeds and store-managed upgrade were not tested in this run.
-2. Set a pause on one selected topic, reopen the popup and confirm its date. Verify an early resume, and check a real local-midnight transition with the browser open or after restart.
-3. Recheck pending roster announcements, particularly the remaining Ducati seat. Review the MSN permission notice and [draft store copy](./STORE-LISTING-1.2.1.md) before submitting.
+1. Verify that a packed update from v1.1.0 to v1.2.1 stays enabled without a new site prompt. In **Supported sites**, decline **Allow MSN** and check existing protection. Try again, approve the prompt, reload MSN and check filtering. Finalise the [draft store copy](./STORE-LISTING-1.2.1.md).
+2. Check the BBC News homepage during live coverage and try the [MSN website checks](../../README.md#msn-verification) in Edge on a personalised feed.
+3. Check a topic pause across a real local midnight. Recheck pending roster announcements, particularly the remaining Ducati seat.
 4. If an organisation-managed Edge test profile is available, compare its built-in new tab with the MSN website and record any differences in feed settings or accessible frames.

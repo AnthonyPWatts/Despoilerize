@@ -1,6 +1,7 @@
 import { clearExpiredTopicPauses } from "../shared/topicPauses";
 import { pageLabels, scannerReply, type PageStatus } from "../shared/pageStatus";
-import { supportedSites } from "../shared/supportedSites";
+import { msnOrigins, supportedSites } from "../shared/supportedSites";
+import { syncMsnAccess } from "./msnAccess";
 import { getSettings, isCatchUpModeActive, saveSettings, SETTINGS_KEY } from "../shared/storage";
 import { clearExpiredProtectionOverride, EXPIRY_ALARM_NAME, syncExpiryAlarm } from "../shared/expiry";
 
@@ -26,12 +27,27 @@ const actionIconPaths: Record<ProtectionState, Record<number, string>> = {
 const actionIconData = new Map<ProtectionState, Promise<Record<number, ImageData>>>();
 
 chrome.runtime.onInstalled.addListener(async () => {
+  void syncMsnAccess().catch(reportMsnError);
   await reconcileExpiryState();
 });
 
 chrome.runtime.onStartup?.addListener(async () => {
+  void syncMsnAccess().catch(reportMsnError);
   await reconcileExpiryState();
 });
+
+function reportMsnError(error: unknown): void {
+  console.error("Could not update the MSN scanner registration", error);
+}
+
+function permissionsChanged(change: chrome.permissions.Permissions): void {
+  if (!change.permissions?.includes("scripting") && !change.origins?.some(origin => msnOrigins.includes(origin))) return;
+  // Already loaded documents must also stop scanning when their grant goes away.
+  void syncMsnAccess().catch(reportMsnError).then(() => refreshActionState("DESPOILERZE_MSN_CHANGED"));
+}
+
+chrome.permissions.onAdded.addListener(permissionsChanged);
+chrome.permissions.onRemoved.addListener(permissionsChanged);
 
 chrome.alarms?.onAlarm.addListener(async alarm => {
   if (alarm.name !== EXPIRY_ALARM_NAME) return;
@@ -60,7 +76,16 @@ chrome.runtime.onConnect.addListener(port => {
   });
 });
 
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "DESPOILERZE_SYNC_MSN") {
+    void syncMsnAccess().then(origins => sendResponse({ origins }), () => sendResponse({ error: true }));
+    return true;
+  }
+  if (message?.type === "DESPOILERZE_CHECK_MSN" && sender.origin && msnOrigins.includes(sender.origin + "/*")) {
+    void chrome.permissions.contains({ permissions: ["scripting"], origins: [sender.origin + "/*"] })
+      .then(ok => sendResponse({ ok }), () => sendResponse({ ok: false }));
+    return true;
+  }
   if (message?.type === "DESPOILERZE_PAGE_READY" && sender.frameId === 0 && sender.tab?.id != null) {
     // Probe the current top frame. A late notification may refer to the previous document.
     void refreshTab(sender.tab.id);
@@ -88,19 +113,19 @@ async function reconcileExpiryState(): Promise<void> {
   await refreshActionState();
 }
 
-async function refreshActionState(): Promise<void> {
+async function refreshActionState(message = "DESPOILERZE_SETTINGS_CHANGED"): Promise<void> {
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
-    if (tab.id != null) void refreshTab(tab.id, true);
+    if (tab.id != null) void refreshTab(tab.id, message);
   }
 }
 
-async function refreshTab(tabId: number, settingsChanged = false): Promise<void> {
+async function refreshTab(tabId: number, message?: string): Promise<void> {
   const check = Symbol();
   checks.set(tabId, check);
   const current = () => checks.get(tabId) === check;
   // Deliver settings even if a popup check supersedes this toolbar update.
-  const update = settingsChanged ? askScanner(tabId, "DESPOILERZE_SETTINGS_CHANGED") : undefined;
+  const update = message ? askScanner(tabId, message) : undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
 
   try {

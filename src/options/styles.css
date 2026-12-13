@@ -493,6 +493,28 @@ textarea::placeholder {
   color: rgba(255,255,255,0.42);
 }
 
+.msn-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.msn-access > div {
+  flex: 1 1 240px;
+}
+
+.msn-access [hidden] {
+  display: none;
+}
+
+.msn-access p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
 .site-toggle-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

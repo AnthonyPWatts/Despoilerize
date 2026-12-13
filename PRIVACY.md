@@ -27,6 +27,8 @@ These settings use the browser's extension sync storage. Your browser may sync t
 
 The extension does not record browsing history, watched episodes or programme results. Revealing an item is handled locally on the page. Exporting settings creates a file on your device at your request; DeSpoilerize does not upload that file.
 
+MSN website access is optional. Choosing **Allow MSN** requests access to `www.msn.com` and `msn.com` and permission to register the bundled scanner on those sites. The browser manages this grant separately from the synced filtering preference. Settings backups do not include permissions. Choose **Remove MSN access** to revoke the grant.
+
 ## Network access
 
 DeSpoilerize does not call a remote API and does not use analytics.

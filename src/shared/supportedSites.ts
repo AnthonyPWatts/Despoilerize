@@ -5,6 +5,9 @@ export type SupportedSite = {
   domains: string[];
 };
 
+const msnDomains = ["www.msn.com", "msn.com"];
+export const msnOrigins = msnDomains.map(domain => `https://${domain}/*`);
+
 export const supportedSites: SupportedSite[] = [
   {
     id: "google-search",
@@ -34,7 +37,7 @@ export const supportedSites: SupportedSite[] = [
     id: "msn",
     label: "MSN",
     description: "MSN news, sport, entertainment and story feeds.",
-    domains: ["www.msn.com", "msn.com"]
+    domains: msnDomains
   },
   {
     id: "youtube",

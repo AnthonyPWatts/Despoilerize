@@ -20,7 +20,7 @@ Choose topics such as Formula 1, football, tennis, Big Brother and The Traitors.
 
 Open the toolbar popup or hover over the icon. “Filtering this page” means the scanner is running, even if it has found nothing to hide. The popup shows your global session separately. If it says “Can’t confirm filtering”, assume spoilers may be visible. On a supported site, check the extension’s site access and reload the tab.
 
-Supported websites include Google Search, Google News, BBC, The Guardian, YouTube and MSN. The built-in MSN feed on Edge’s new tab is outside coverage. Open the MSN website separately and check the popup there.
+Supported websites include Google Search, Google News, BBC, The Guardian and YouTube. To add the MSN website, choose Allow MSN in Settings and approve the browser prompt. The built-in MSN feed on Edge’s new tab is outside coverage. Open the MSN website separately and check the popup there.
 
 ### Privacy and limits
 
@@ -30,12 +30,13 @@ Detection uses text and bundled topic data. It can miss spoilers or hide unrelat
 
 ### New in v1.2.1
 
-Check filtering on the current page, browse MSN on the web, pause individual topics and use updated sport and entertainment rules.
+Check filtering on the current page, opt in to filtering on the MSN website, pause individual topics and use updated sport and entertainment rules.
 
 ## Reviewer notes
 
 - **Storage** saves schedules, overrides, topic choices, pause dates, custom terms, sensitivity and site preferences.
 - **Alarms** apply scheduled changes and resume paused topics.
-- **Site access** covers nine HTTPS host patterns. The two additions since v1.1.0 are `www.msn.com` and `msn.com`. The page check uses the existing content script. It adds no permissions, URL history or remote code.
+- **Required site access** covers the same seven HTTPS hosts as v1.1.0.
+- **Optional site access and scripting** are requested together when you choose **Allow MSN**. Scripting registers the bundled scanner only for the approved MSN hosts (`www.msn.com` and `msn.com`). No remote code is loaded.
 
-To check coverage, choose **Always on** and select Formula 1. Open the MSN website and look for **Filtering this page**. Disable MSN in **Supported sites** and check the popup again. **Reveal page** should now be unavailable. Visit an unsupported site and confirm there is no active filtering indication even while the global session is on.
+To check coverage, choose **Always on** and select Formula 1. Check a BBC page, then choose **Supported sites → Allow MSN** and approve the prompt. Open the MSN website in a new tab and look for **Filtering this page**. Disable MSN in **Supported sites** and check the popup again. **Reveal page** should now be unavailable. Re-enable the MSN filter, choose **Remove MSN access** and confirm that BBC filtering continues. Visit an unsupported site and confirm there is no active filtering indication even while the global session is on.

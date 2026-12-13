@@ -17,6 +17,7 @@ beforeEach(async () => {
       getURL: (path: string) => path
     },
     storage: { onChanged: unused },
+    permissions: { onAdded: unused, onRemoved: unused },
     action: { setTitle, setIcon },
     tabs: {
       get, sendMessage, onActivated: unused, onRemoved: unused,

@@ -3,7 +3,7 @@ import type { ProtectionSchedule, ProtectionScheduleMode, RulePackGroup, Setting
 import { defaultSettings } from "../shared/defaultSettings";
 import { getRulePackGroups } from "../rules";
 import { getSettings, saveSettings, SETTINGS_KEY } from "../shared/storage";
-import { supportedSites } from "../shared/supportedSites";
+import { msnOrigins, supportedSites } from "../shared/supportedSites";
 import { endProtectionSession, getActiveProtectionOverride, getProtectionOverrideTransition, isCatchUpModeActive, syncExpiryAlarm } from "../shared/expiry";
 import {
   describeSchedule,
@@ -53,6 +53,11 @@ const groupMetadata: Record<string, { description: string; icon: string }> = {
 const sportsGroupsElement = mustGet<HTMLElement>("sports-groups");
 const customTermsTextArea = mustGet<HTMLTextAreaElement>("custom-terms");
 const supportedSitesElement = mustGet<HTMLElement>("supported-sites");
+const allowMsn = mustGet<HTMLButtonElement>("msn-allow");
+const removeMsn = mustGet<HTMLButtonElement>("msn-remove");
+const msnStatus = mustGet<HTMLElement>("msn-status");
+let msnAccess = false;
+let changingAccess = false;
 const customTermsCount = mustGet<HTMLElement>("custom-terms-count");
 const trustedSitesCount = mustGet<HTMLElement>("trusted-sites-count");
 const autosaveStatus = mustGet<HTMLElement>("autosave-status");
@@ -79,6 +84,11 @@ async function initialise(): Promise<void> {
   customTermsTextArea.value = settings.customTerms.join("\n");
   renderSportsGroups();
   renderSupportedSites();
+  allowMsn.addEventListener("click", () => void changeMsnAccess(true));
+  removeMsn.addEventListener("click", () => void changeMsnAccess(false));
+  chrome.permissions.onAdded.addListener(() => void refreshMsnAccess());
+  chrome.permissions.onRemoved.addListener(() => void refreshMsnAccess());
+  void refreshMsnAccess();
   renderSchedule();
   updateTextCounts();
   sensitivitySelect.value = settings.catchUpMode.sensitivity;
@@ -315,6 +325,52 @@ function updateTextCounts(): void {
   trustedSitesCount.textContent = `${disabledSupportedSites().length} disabled`;
 }
 
+async function changeMsnAccess(allow: boolean): Promise<void> {
+  changingAccess = true;
+  allowMsn.disabled = removeMsn.disabled = true;
+  let message = "";
+  try {
+    if (allow) {
+      // Call directly from the click. Loading or importing settings must never prompt.
+      const granted = await chrome.permissions.request({ origins: msnOrigins, permissions: ["scripting"] });
+      if (!granted) message = "Permission declined. ";
+    } else {
+      await chrome.permissions.remove({ origins: msnOrigins });
+      // Unregister while the scripting API is still available.
+      try {
+        await chrome.runtime.sendMessage({ type: "DESPOILERZE_SYNC_MSN" });
+      } finally {
+        await chrome.permissions.remove({ permissions: ["scripting"] });
+      }
+    }
+  } catch {
+    message = "Couldn’t change MSN access. Check your browser’s extension settings. ";
+  } finally {
+    changingAccess = false;
+    await refreshMsnAccess(message);
+  }
+}
+
+async function refreshMsnAccess(message = ""): Promise<void> {
+  if (changingAccess) return;
+  const result = await chrome.runtime.sendMessage({ type: "DESPOILERZE_SYNC_MSN" }).catch(() => null);
+  const origins: string[] = result?.origins ?? [];
+  const hasScripting = await chrome.permissions.contains({ permissions: ["scripting"] });
+  if (changingAccess) return;
+  msnAccess = origins.length > 0;
+  allowMsn.hidden = origins.length === msnOrigins.length;
+  removeMsn.hidden = !msnAccess && !hasScripting;
+  allowMsn.disabled = removeMsn.disabled = false;
+  msnStatus.textContent = message + (!result?.origins
+    ? "Couldn’t set up MSN. Check site access and try again."
+    : !msnAccess
+      ? "Off in this browser. Allow access to scan msn.com and www.msn.com, then reload open MSN tabs."
+      : origins.length === msnOrigins.length
+        ? "Allowed in this browser. Reload open MSN tabs and check the popup."
+        : `Only ${new URL(origins[0]).hostname} is allowed. Check site access and reload MSN.`);
+  renderSupportedSites();
+}
+
 function renderSupportedSites(): void {
   supportedSitesElement.innerHTML = "";
 
@@ -344,7 +400,9 @@ function renderSupportedSites(): void {
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = isSiteFilteringEnabled(site.domains);
+    checkbox.disabled = site.id === "msn" && !msnAccess;
+    checkbox.checked = !checkbox.disabled && isSiteFilteringEnabled(site.domains);
+    if (checkbox.disabled) text.textContent = "No access";
     checkbox.addEventListener("change", () => {
       setSiteFiltering(site.domains, checkbox.checked);
       updateTextCounts();

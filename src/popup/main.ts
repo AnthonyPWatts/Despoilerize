@@ -110,7 +110,7 @@ function showPageStatus(status: PageStatus): void {
   revealAllButton.disabled = status !== "filtering";
   const detail = mustGet<HTMLElement>("status-detail");
   detail.textContent = status === "unconfirmed"
-    ? "Browser pages, including Edge’s new tab, aren’t covered. On supported sites, check site access or reload."
+    ? "Browser pages, including Edge’s new tab, aren’t covered. Reload after updates. For MSN, choose Allow MSN in Settings."
     : status === "unsupported" ? "See supported sites in settings." : "";
   detail.hidden = !detail.textContent;
   optionsButton.querySelector("span")!.textContent = status === "siteDisabled" ? "Manage sites"
