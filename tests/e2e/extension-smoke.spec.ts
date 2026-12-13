@@ -344,6 +344,71 @@ for (const { id, label, castSpoiler, showSpoiler, safe } of [
   });
 }
 
+test("pausing F1 leaves tennis protected and Resume restores F1 on the open page", async ({ playwright }, testInfo) => {
+  const harness = await launchExtension(playwright);
+  try {
+    await writeSettings(harness.extensionPage, {
+      catchUpMode: { enabled: true, sensitivity: "balanced" },
+      enabledPacks: ["f1", "tennis"], customTerms: [], trustedSites: []
+    });
+    const page = await harness.context.newPage();
+    await page.route("https://www.bbc.co.uk/news", route => route.fulfill({
+      contentType: "text/html",
+      body: '<style>article{width:400px;height:160px}</style><article id="race"><h2>Norris wins the Grand Prix</h2></article><article id="tennis"><h2>Alcaraz wins in straight sets</h2></article>'
+    }));
+    await page.goto("https://www.bbc.co.uk/news");
+    const hidden = page.locator("[data-despoilerze-hidden='true']");
+    await expect(hidden).toHaveCount(2);
+    const options = await harness.context.newPage();
+    await options.goto(extensionUrl(harness.extensionId, "src/options/index.html"));
+    const pause = options.getByLabel("Pause Formula 1 until");
+    await pause.fill("2099-01-15");
+    await expect(hidden).toHaveCount(1);
+    await expect(hidden).toHaveId("tennis");
+    await options.reload();
+    await expect(pause).toHaveValue("2099-01-15");
+    await options.locator(".topic-card").filter({ has: pause }).screenshot({ path: testInfo.outputPath("pause.png") });
+    const popup = await harness.context.newPage();
+    await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
+    await expect(popup.locator("#paused-topics")).toContainText("Formula 1 until 15 Jan 2099");
+    await expect(popup.locator("#enabled-packs-summary")).toHaveText("Tennis");
+    await options.getByRole("button", { name: "Resume Formula 1" }).click();
+    await expect(hidden).toHaveCount(2);
+    await expect(popup.locator("#paused-topics")).toBeHidden();
+  } finally {
+    await harness.context.close();
+  }
+});
+
+test("BBC News protects a live F1 promo and late updates without covering neighbouring cards", async ({ playwright }) => {
+  const harness = await launchExtension(playwright);
+  try {
+    await writeSettings(harness.extensionPage, {
+      catchUpMode: { enabled: true, sensitivity: "balanced" },
+      enabledPacks: ["f1"],
+      customTerms: [],
+      trustedSites: []
+    });
+    const page = await harness.context.newPage();
+    const fixture = await readFile("tests/fixtures/sites/bbc/news-live.html", "utf8");
+    await page.route("https://www.bbc.co.uk/news", route => route.fulfill({ contentType: "text/html", body: fixture }));
+    await page.goto("https://www.bbc.co.uk/news");
+    const hidden = page.locator("[data-despoilerze-hidden='true']");
+    await expect(hidden).toHaveCount(1);
+    await expect(hidden).toHaveId("live");
+    const neighbour = page.locator("#news");
+    const position = await neighbour.boundingBox();
+    await page.getByRole("button", { name: "Reveal once" }).click();
+    await expect(hidden).toHaveCount(0);
+    await page.locator("#second h2").evaluate(el => { el.textContent = "Piastri retakes the lead from Norris"; });
+    await expect(hidden).toHaveCount(1);
+    await expect(hidden).toHaveId("second");
+    expect(await neighbour.boundingBox()).toEqual(position);
+  } finally {
+    await harness.context.close();
+  }
+});
+
 test("content script hides, reveals, and responds to settings changes", async ({ browserName, playwright }) => {
   test.skip(browserName !== "chromium", "Chrome extensions can only be loaded in Chromium.");
 
@@ -382,7 +447,7 @@ test("content script hides, reveals, and responds to settings changes", async ({
       fixture.className = "promo";
       fixture.style.width = "520px";
       fixture.style.minHeight = "96px";
-      fixture.innerHTML = "<h2>Brazil top Group C with win over Morocco</h2>";
+      fixture.innerHTML = "<h2>World Cup: Brazil top Group C with win over Morocco</h2>";
       document.body.appendChild(fixture);
     });
     await sendSettingsChanged(harness.extensionPage, "https://www.bbc.co.uk/*");
@@ -1019,7 +1084,8 @@ async function youtubeCardGeometry(page: Page) {
 async function launchExtension(playwright: PlaywrightApi): Promise<ExtensionHarness> {
   const userDataDir = await mkdtemp(join(tmpdir(), "despoilerize-e2e-"));
   const context = await playwright.chromium.launchPersistentContext(userDataDir, {
-    headless: false,
+    channel: "chromium",
+    headless: true,
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`
