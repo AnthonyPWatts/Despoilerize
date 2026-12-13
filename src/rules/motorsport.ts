@@ -1,5 +1,5 @@
 import type { RulePack } from "../shared/types";
-import { motoGpRiders2026, motoGpTeams2026, motorsportRegexes, motorsportSafeTerms, motorsportSpoilerTerms } from "./vocab/motorsport";
+import { motoGpRiders2027, motoGpTeams2027, motorsportRegexes, motorsportSafeTerms, motorsportSpoilerTerms } from "./vocab/motorsport";
 
 export const motoGpRulePack: RulePack = {
   id: "motogp",
@@ -10,26 +10,24 @@ export const motoGpRulePack: RulePack = {
     "motogp",
     "moto gp",
     "motorcycle grand prix",
-    ...motoGpRiders2026,
-    ...motoGpTeams2026,
-    "marquez",
+    ...motoGpRiders2027,
+    ...motoGpTeams2027,
     "bagnaia",
-    "martin",
     "quartararo",
     "acosta",
-    "binder",
     "bastianini",
     "zarco",
     "razgatlioglu",
     "razgatlıoğlu",
     "moreira",
-    "vinales",
-    "morbidelli",
     "di giannantonio",
     "aldeguer",
     "bezzecchi",
     "ogura",
-    "rins"
+    "bulega",
+    "holgado",
+    "guevara",
+    "agius"
   ],
   spoilerTerms: motorsportSpoilerTerms,
   safeTerms: motorsportSafeTerms,

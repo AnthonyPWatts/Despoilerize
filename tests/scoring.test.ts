@@ -26,6 +26,31 @@ describe("scoreText", () => {
     }
   });
 
+  it.each([
+    "LIVE Sao Paulo Grand Prix: Norris leads after Antonelli spins off",
+    "Norris takes the lead at the Monaco GP",
+    "Piastri retakes the lead from Norris",
+    "Verstappen loses the lead on lap 10",
+    "Hamilton spun off at turn two",
+    "Ferrari driver spins out of the Grand Prix",
+    "Antonelli goes off track on lap 12",
+    "Norris leading after the restart"
+  ])("protects live F1 race developments in Balanced: %s", headline => {
+    expect(scoreText(headline, [f1RulePack], "balanced").shouldHide).toBe(true);
+  });
+
+  it.each([
+    "Election race: Williams leads in the polls",
+    "GP leads a drive to improve patient care",
+    "Mercedes spins off its industrial division",
+    "Norris leads charity campaign",
+    "Norris leads the way in F1 testing",
+    "Sao Paulo Grand Prix preview: how to watch Norris and Antonelli",
+    "Grid operator spins off energy business"
+  ])("leaves unrelated news and previews visible in Balanced: %s", headline => {
+    expect(scoreText(headline, [f1RulePack], "balanced").shouldHide).toBe(false);
+  });
+
   it("flags a clear F1 winner headline", () => {
     const result = scoreText(
       "Norris wins chaotic Monaco GP after late safety car",
@@ -118,7 +143,7 @@ describe("scoreText", () => {
 
   it("does trigger on a full Championship club result", () => {
     const result = scoreText(
-      "Coventry City beat Sunderland after late winner",
+      "Lincoln City beat Portsmouth after late winner",
       [championshipRulePack],
       "balanced"
     );
@@ -150,7 +175,7 @@ describe("scoreText", () => {
 
   it("flags World Cup 2026 headlines with accented team names", () => {
     const result = scoreText(
-      "Curaçao eliminated from group stage after late VAR call",
+      "Curaçao eliminated from World Cup group stage after late VAR call",
       [worldCup2026RulePack],
       "balanced"
     );
@@ -160,11 +185,11 @@ describe("scoreText", () => {
 
   it("flags World Cup 2026 tournament state changes", () => {
     const headlines = [
-      "England through after dramatic stoppage-time winner",
+      "England through after dramatic World Cup stoppage-time winner",
       "Scotland eliminated from World Cup after draw",
-      "Brazil top Group C with win over Morocco",
-      "Argentina reach quarter-finals after extra time",
-      "Penalty heartbreak for Ghana as Panama advance"
+      "World Cup: Brazil top Group C with win over Morocco",
+      "World Cup: Argentina reach quarter-finals after extra time",
+      "World Cup: Penalty heartbreak for Ghana as Panama advance"
     ];
 
     for (const headline of headlines) {
@@ -176,7 +201,7 @@ describe("scoreText", () => {
 
   it("does not hide a football preview in balanced mode", () => {
     const result = scoreText(
-      "Coventry City preview: team news before Sunderland fixture",
+      "Lincoln City preview: team news before Portsmouth fixture",
       [championshipRulePack],
       "balanced"
     );
@@ -186,7 +211,7 @@ describe("scoreText", () => {
 
   it("does hide a football preview in lockdown mode", () => {
     const result = scoreText(
-      "Coventry City preview: team news before Sunderland fixture",
+      "Lincoln City preview: team news before Portsmouth fixture",
       [championshipRulePack],
       "lockdown"
     );

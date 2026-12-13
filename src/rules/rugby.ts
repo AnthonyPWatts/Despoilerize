@@ -1,6 +1,6 @@
 import type { RulePack } from "../shared/types";
 import { footballRegexes } from "./vocab/football";
-import { superLeagueClubs2026 } from "./vocab/rugby";
+import { superLeagueClubs2027 } from "./vocab/rugby";
 
 const rugbySpoilerTerms = [
   "wins",
@@ -90,7 +90,7 @@ export const rugbyLeagueRulePack: RulePack = {
     "rugby league",
     "super league",
     "challenge cup",
-    ...superLeagueClubs2026,
+    ...superLeagueClubs2027,
     "st. helens",
     "hull kingston rovers"
   ],

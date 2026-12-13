@@ -1,64 +1,35 @@
 # Protection-pack data
 
-Audited on **27 September 2026** for the unpublished v1.1.0 build. All 22 packs were reviewed for dated names, membership and coverage gaps. This is a bundled vocabulary snapshot, not a live sporting database.
+Reviewed on **13 December 2026** for the local v1.2.1 candidate. The 22 packs ship with the extension. They match text, without fetching fixtures, results, rankings or viewing history.
 
-## Coverage and changes
+## How names enter and leave a pack
 
-| Pack | Audit result |
-| --- | --- |
-| Formula 1 | All 22 current drivers and 11 teams. Added Colapinto, Lindblad, Pérez, Bottas, Audi and Cadillac. Tsunoda and Sauber remain in a separate catch-up list. |
-| MotoGP | All 22 current riders, manufacturers and team names. Added the missing riders, including Razgatlıoğlu and Moreira, and independent teams. |
-| General football | Competition vocabulary reviewed; no player or club membership is stored here. No change needed. |
-| World Cup 2026 | All 48 tournament participants were already covered. Added Cabo Verde and Congo DR spellings. The completed tournament remains available for catch-up viewing. |
-| Premier League | Updated the current list to the 20 clubs for 2026/27, including Coventry City, Hull City and Ipswich Town. |
-| Championship | Updated the current list to the 24 clubs for 2026/27, including Bolton Wanderers, Cardiff City, Lincoln City, Burnley, West Ham United and Wolverhampton Wanderers. |
-| Champions League | Expanded the small club sample to all 36 league-phase clubs for 2026/27. Qualified names such as RC Lens, Como 1907 and Viking FK avoid matching ordinary words. |
-| England football | National-team and competition wording reviewed; no individual squad or manager data is stored. No change needed. |
-| Rugby union | Added PREM Rugby and Gallagher PREM terminology; retained Premiership Rugby for older coverage. |
-| Six Nations | Competition and six national-team terms reviewed; no individual squad data is stored. No change needed. |
-| Rugby league | Expanded the six-club sample to all 14 men's Super League clubs for 2026, including Bradford Bulls, Toulouse Olympique and York Knights. This is not a complete list of women's, wheelchair or other rugby league clubs. |
-| Cricket | Format and competition vocabulary reviewed; no club membership is stored. No change needed. |
-| England cricket | Expanded to the combined September men's Test, ODI and IT20 selections (26 players), plus the women's Ireland squad and established players omitted for rest or injury (20 players). Retained Stokes and Wood; also included Salt and Bethell. Selection does not mean fitness or availability for a particular match. |
-| The Ashes | Series, national-team and format vocabulary reviewed; no individual squad data is stored. No change needed. |
-| Tennis | Added missing players from the men's and women's top ten on 21 September, retaining Djokovic and Raducanu. Federer, Nadal and Murray remain separately labelled catch-up names. This remains a selection of players, not a full ATP/WTA roster. |
-| Wimbledon | Event and court names reviewed. No change needed. |
-| Grand Slams | Added the hyphenated Roland-Garros spelling; all four events remain covered. |
-| NFL | Expanded the partial nickname list to all 32 current franchises using their full names. Existing nicknames remain supported. |
-| NBA | Expanded the partial nickname list to all 30 current teams using their full names, with both LA Clippers and Los Angeles Clippers. Existing nicknames remain supported. |
-| Reality TV | Reviewed the show-title list and added Celebrity Traitors. This broad pack does not store seasonal casts. |
-| The Traitors | UK and celebrity cast lists were already checked on the audit date. See the [cast coverage and sources](traitors-pack.md). |
-| Big Brother | Dedicated UK pack added during this preparation, with all 16 published 2026 launch names. See the [cast coverage and sources](big-brother-pack.md). |
+Use the latest confirmed roster for each competition or edition. Replace superseded lists and aliases when membership changes. Do not carry people over solely for earlier seasons. A returning participant can be added again once confirmed. Keep all participants within the latest series together so the list does not reveal eliminations. One-off injuries and late withdrawals do not indicate retirement.
 
-## Sources
+Use full names or require context for ambiguous terms. A selected topic can still match older coverage by competition or programme title. A user can add an older name to custom terms or pause a selected topic until a local date.
 
-Sources were checked on the audit date. Live directories may change after this snapshot; linked result pages can contain spoilers.
+## Motorsport
 
-- **F1:** official [driver directory](https://www.formula1.com/en/drivers) and [team directory](https://www.formula1.com/en/teams).
-- **MotoGP:** official [rider and team directory](https://www.motogp.com/en/riders/). Stable team names are used without requiring every title sponsor. Normalisation covers accented spellings such as Márquez and Viñales; Latin transliterations are also used where needed.
-- **Premier League:** the league's [2026/27 membership announcement](https://www.premierleague.com/en/news/4673099/the-202627-premier-league-season-officially-starts).
-- **Championship:** West Bromwich Albion's [confirmed 24-club line-up](https://www.wba.co.uk/news/202627-sky-bet-championship-line-confirmed).
-- **Champions League:** UEFA's [2026/27 league-phase draw](https://www.uefa.com/uefachampionsleague/news/02a8-216cd740d41f-fd3b45ac4a0f-1000--champions-league-league-phase-draw-all-36-teams-learn-their/).
-- **World Cup:** FIFA's [confirmed tournament participants](https://www.fifa.com/fr/tournaments/mens/worldcup/canadamexicousa2026/articles/coupe-du-monde-2026-equipes-qualifiees?searchOverlay=1).
-- **Rugby:** [PREM Rugby's competition names](https://www.premrugby.com/about/about-prem-rugby) and [Super League's 2026 membership](https://www.superleague.co.uk/about).
-- **England cricket:** ECB's [September men's white-ball squads](https://www.ecb.co.uk/news/4572089/england-men-announce-squads-for-odis-and-it20s-against-sri-lanka), [final Pakistan Test squad](https://www.ecb.co.uk/news/4570010/england-men-name-squad-for-final-rothesay-test-against-pakistan), and [women's Ireland squad and absences](https://www.ecb.co.uk/news/4561064).
-- **Tennis:** official [WTA singles rankings](https://www.wtatennis.com/rankings/singles), dated 21 September 2026. Direct ATP access returned HTTP 403; the men's top-ten names were cross-checked against the dated lists from [TennisCompanion](https://tenniscompanion.org/rankings/mens/) and [Tennis DB](https://tennis-db.com/seasons-and-rankings). Men's rankings were therefore not independently verified against an accessible official ATP table. Rankings and points are not stored in the extension.
-- **US sport:** official [NFL franchise directory](https://www.nfl.com/teams/) and [NBA team directory](https://www.nba.com/teams/).
-- **Reality TV:** the [Traitors source record](traitors-pack.md#sources-and-maintenance) and [Big Brother source record](big-brother-pack.md) cover the current programme and cast additions. Other existing titles were retained for catch-up viewing; this audit does not claim that each programme is currently airing.
+- **Formula 1.** [Formula 1's confirmed 2027 grid](https://www.formula1.com/en/latest/article/2027-f1-line-ups-confirmed-in-full-who-is-on-the-grid-for-next-season.4CSw0BzYUotJ459iJ8jEGX) has 22 drivers across 11 teams. Rafael Câmara replaces Esteban Ocon. Removed the separate Tsunoda and Sauber entries. Race-lead changes and off-track incidents now contribute to detection in racing context. Generic election races, GP surgeries and corporate spin-offs are negative examples.
+- **MotoGP.** [The official 2027 rider list](https://www.motogp.com/en/news/2026/04/21/motogp-2027-rider-line-up-the-grid-is-set/1075037) identifies 21 confirmed riders after a Ducati seat opened. Added David Alonso, Daniel Holgado, Senna Agius, Nicolò Bulega and Izan Guevara. Removed departed riders and their obsolete shortcuts. Recheck the vacant seat before publication. Team names omit changeable title sponsors.
 
-## Current membership and catch-up viewing
+## Football
 
-Season-labelled arrays distinguish current entries from retained names in the [vocabulary files](../src/rules/vocab/football.ts). Previous Premier League names Burnley, West Ham and Wolves remain recognised there. The Championship retains Coventry, Hull, Ipswich, Leicester and Sheffield Wednesday; the Champions League retains AC Milan, Juventus, Benfica and Ajax.
+- **Premier League, Championship and Champions League.** Reviewed the [20 Premier League clubs](https://www.premierleague.com/en/news/4673099/the-202627-premier-league-season-officially-starts), [24 Championship clubs](https://www.wba.co.uk/news/202627-sky-bet-championship-line-confirmed) and [36 Champions League clubs](https://www.uefa.com/uefachampionsleague/news/02a8-216cd740d41f-fd3b45ac4a0f-1000--champions-league-league-phase-draw-all-36-teams-learn-their/) for 2026/27. The existing current lists already covered promotion and relegation. Removed former membership from all three. Coventry City, Hull City and Ipswich Town now match the Premier League alone among the two domestic packs. Burnley, West Ham and Wolves now belong to the Championship.
+- **General football and England football.** Added international friendly and Nations League wording to general football. Checked the [Euro 2028 qualifying draw](https://www.uefa.com/euro2028/news/02ac-223e575c25a1-f2bcf1856137-1000--uefa-euro-2028-qualifying-draw-made/) and the FA’s [men’s](https://www.englandfootball.com/articles/2026/Sep/11/when-are-england-men-playing-in-2026-27-season-20260911) and [women’s](https://www.englandfootball.com/articles/2026/Oct/19/when-are-england-women-playing-in-the-2026-27-season-20260911) international windows. England, Three Lions and Lionesses remain recognised. The rules use competition and result wording instead of a list of dates and opponents. Scores such as 2:1 still match. Kick-off times such as 19:45 no longer count as scorelines.
+- **Football World Cup.** Kept the original settings key `world-cup-2026`. Replaced the completed 2026 participant list and generic knockout-stage keywords with tournament wording including Women's World Cup and FIFAWWC. Country-only headlines can now be missed. This avoids matching unrelated national news and keeps the existing selection useful for 2027.
 
-These retained entries are deliberate protection for older coverage, not claims about current league membership. Packs do not inspect a story's season, fixture, competition or publication date: a moved club can consequently match both its current and former competition packs. Similarly, a driver moving between F1 teams does not require a driver-to-team update because no such mapping is stored.
+## Rugby, cricket and tennis
 
-No finishing positions, contestant roles, injury status, rankings, live results or watched-episode history are stored. Eliminated contestants and absent competitors are not removed simply because they have left the current competition. Broader coverage in Lockdown also hides non-result stories about recognised names.
+- **Rugby union and Six Nations.** Reviewed tournament, team and format terms. There is no season-specific player list in either pack. **Rugby league** now covers the 15 men's [2027 Super League clubs](https://www.superleague.co.uk/article/6787/), including London Broncos.
+- **Cricket and The Ashes.** Reviewed formats, score patterns and series terms. No seasonal rosters in these packs. **England cricket** uses the [ECB’s 30 central and nine development contracts](https://www.ecb.co.uk/news/4590808/england-men-central-contracts-announced-for-2026-2027) and the [women’s January camp](https://www.ecb.co.uk/news/4618294/england-women-name-redball-training-squad-for-january-camp) including the five named absentees. Removed September-only selections and [retired internationals](https://www.skysports.com/cricket/news/13592978/england-cricket-central-contracts-shoaib-bashir-ollie-pope-deals-renewed-as-henry-crocombe-jordan-cox-sign-for-two-years). This is representative coverage across formats, not a prediction of any match squad.
+- **Tennis.** Compared the [men’s year-end top ten](https://tiebreaknews.com/news/atp-year-end-rankings-2026-zverev-top-10-fils-tiafoe-jodar.html) with the [WTA year-end list](https://www.wtatennis.com/news/4610892). Added Arthur Fils and Rafael Jódar. Retired-player shortcuts for Federer, Nadal and Murray have been removed. Other active players can remain outside the top ten. **Wimbledon and Grand Slams** use event and court terms without draw-specific names.
 
-New ambiguous entries use qualified names, for example Orlando Magic, Utah Jazz, Jack Miller and Joan Mir. A headline containing only an omitted short name may be missed; this is preferable to adding every common name or word as a standalone entity. Existing broad terms and nicknames have not been reworked in this data update.
+## US sport and entertainment
 
-## Maintenance and verification
+- **NFL and NBA.** Reviewed the [NFL directory](https://www.nfl.com/teams/) and [NBA season teams](https://www.nba.com/2026-27-season-preview/teams). The existing lists contain 32 and 30 teams respectively. Full franchise names help distinguish ambiguous nicknames.
+- **Reality TV.** Programme titles and result wording only. **[The Traitors](traitors-pack.md)** keeps the latest confirmed UK civilian and celebrity casts separately. Removed the 2025 celebrity cast and its unique short names. **[Big Brother](big-brother-pack.md)** already had no 2025 cast. Added [two 2026 late entrants](https://www.tvzoneuk.com/post/bigbrother2026-lateentrants) with programme context.
 
-Before each release, check official grids, confirmed promotion/relegation and European qualification lists, current national selections and programme cast announcements. Keep current and retained lists separate, record the source and date, and avoid treating a predicted line-up as confirmed. Updates ship with the extension; it does not fetch these sources at runtime.
+## Verification
 
-The [data regression tests](../tests/packData.test.ts) check current-list sizes and uniqueness, matching through the selected public packs, new names and spelling variants, retained catch-up coverage, sensitivity behaviour and unrelated-word regressions. Test outcomes are invented and are not sporting results.
-
-For a live check, reload the built extension in a signed-out profile, select one changed pack and compare known matching headlines with unrelated neighbouring cards on a supported site. Check Balanced and Lockdown, then **Reveal once** and **I'm caught up**. Automated fixture tests do not establish complete coverage of current live sites or every abbreviated headline.
+[Pack tests](../tests/packData.test.ts) check list sizes, uniqueness, actual matching, retired entries, aliases and unrelated words. [Scoring tests](../tests/scoring.test.ts) include live race phrasing. [Browser fixtures](../tests/e2e/extension-smoke.spec.ts) cover supported sites and independent topic pauses. Invented test headlines are examples only. Before release, recheck newly confirmed line-ups and test normal browsing separately from fixtures.

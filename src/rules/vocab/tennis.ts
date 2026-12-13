@@ -1,8 +1,10 @@
-// Checked 27 September 2026. Sources and retention policy: docs/pack-data.md.
+// Reviewed 13 December 2026. Sources and retention policy: docs/pack-data.md.
 
-// Leading singles players checked against the 21 September rankings; not a full tour roster.
-export const tennisPlayersSeptember2026 = [
+// Leading singles players checked against the year-end rankings; not a full tour roster.
+export const tennisPlayers2026 = [
   "djokovic",
+  "arthur fils",
+  "rafael jodar",
   "alcaraz",
   "sinner",
   "zverev",
@@ -24,12 +26,6 @@ export const tennisPlayersSeptember2026 = [
   "swiatek",
   "kostyuk",
   "raducanu"
-];
-
-export const tennisCatchUpPlayers = [
-  "nadal",
-  "federer",
-  "murray"
 ];
 
 export const tennisSpoilerTerms = [

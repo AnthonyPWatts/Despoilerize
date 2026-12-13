@@ -1,18 +1,11 @@
 // Cast membership only: no roles, eliminations or winners are encoded here.
-// Sources and refresh instructions: docs/traitors-pack.md (checked 27 September 2026).
+// Sources and refresh instructions: docs/traitors-pack.md (reviewed 13 December 2026).
 export const celebrityTraitors2026Cast = [
   "Amol Rajan", "Bella Ramsey", "James Acaster", "James Blunt", "Jerry Hall",
   "Joanne McNally", "Joe Lycett", "Julie Hesmondhalgh", "King Kenny",
   "Leigh-Anne Pinnock", "Maya Jama", "Michael Sheen", "Miranda Hart", "Myha'la",
   "Hannah Fry", "Richard E. Grant", "Rob Beckett", "Romesh Ranganathan",
   "Ross Kemp", "Sebastian Croft", "Sharon Rooney"
-];
-
-export const celebrityTraitors2025Cast = [
-  "Alan Carr", "Cat Burns", "Celia Imrie", "Charlotte Church", "Clare Balding",
-  "David Olusoga", "Joe Marler", "Joe Wilkinson", "Jonathan Ross", "Kate Garraway",
-  "Lucy Beaumont", "Mark Bonnar", "Nick Mohammed", "Niko Omilana", "Paloma Faith",
-  "Ruth Codd", "Stephen Fry", "Tameka Empson", "Tom Daley"
 ];
 
 export const traitorsUk2026Cast = [
@@ -35,7 +28,5 @@ export const traitorsShortNames = [
   "Jack", "Jade", "James", "Jessie", "Judy", "Maz", "Marzook", "Matthew",
   "Netty", "Rachel", "Reece", "Ross", "Roxy", "Sam", "Stephen",
   "Amol", "Bella", "Jerry", "Joanne", "Joe", "Julie", "Kenny", "Maya",
-  "Michael", "Miranda", "Hannah", "Richard", "Rob", "Romesh", "Sebastian", "Sharon",
-  "Alan", "Cat", "Celia", "Charlotte", "Clare", "David", "Jonathan", "Kate",
-  "Lucy", "Mark", "Nick", "Niko", "Paloma", "Ruth", "Tameka", "Tom"
+  "Michael", "Miranda", "Hannah", "Richard", "Rob", "Romesh", "Sebastian", "Sharon", "David"
 ];

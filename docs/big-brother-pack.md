@@ -6,7 +6,7 @@ For a series airing through the week, choose **Daily** with times that suit your
 
 ## Coverage
 
-The pack targets **UK Big Brother**, with cast data checked on **27 September 2026** for the current civilian series (UK series 23 / ITV series four). It recognises all 16 published launch names, including participants who have since left. Keeping their names protects viewers catching up from the beginning.
+The pack covers the latest confirmed UK civilian series (2026). It includes 16 launch housemates and two later entrants. The complete series stays together to avoid disclosing departures.
 
 | Published name | Full name or alias included |
 | --- | --- |
@@ -26,6 +26,8 @@ The pack targets **UK Big Brother**, with cast data checked on **27 September 20
 | Rhianna | Rhianna Collins |
 | Omar | Omar El Mayer |
 | Johanne | Johanne Cade |
+| Catrin | First name with programme context |
+| Twinks | Name with programme context |
 
 Programme names, `#BBUK`, `#BBUK2026`, `#BigBrother2026`, Celebrity Big Brother wording and the companion shows **The Group Chat** and **Late & Live** are recognised. AJ Odudu, Will Best, Kate Lawler, GK Barry and confirmed guest Jedward require programme context; ordinary coverage of their other work remains visible.
 
@@ -33,7 +35,7 @@ Spoiler wording includes nominations, public votes, evictions, immunity, ejectio
 
 **Balanced** and **Gentle** leave ordinary cast announcements, viewing schedules and unrelated cast coverage visible when there is no spoiler wording. **Lockdown** also hides recognised programme coverage and full cast names without result wording. Select **Reveal once** to restore a particular item; DeSpoilerize does not infer which episodes you have watched or filter by upload date.
 
-This is text matching on supported sites. Text burnt into thumbnails and faces are not analysed. Short-name-only posts without programme context can be missed. Older UK, celebrity and international editions can match programme wording, but their complete casts are not included. No later entrant was confirmed by the sources checked; unconfirmed replacements and guest rumours have not been added.
+This is text matching on supported sites. Text burnt into thumbnails and faces are not analysed. Short-name-only posts without programme context can be missed. Older UK, celebrity and international editions can match programme wording, but their complete casts are not included. Unconfirmed replacements and guest rumours are excluded.
 
 ## See it in use
 
@@ -45,8 +47,9 @@ The [gallery](../Releases/v1.1/screenshots/live/README.md) includes the same res
 
 ## Sources and maintenance
 
-Checked on **27 September 2026**. Source pages can themselves contain spoilers.
+Reviewed on **13 December 2026**. Source pages can themselves contain spoilers.
 
+- [TV Zone: two later entrants](https://www.tvzoneuk.com/post/bigbrother2026-lateentrants).
 - [Royal Television Society: 2026 contestant introductions, credited to ITV](https://rts.org.uk/article/meet-contestants-big-brother-2026): all 16 launch names and Philip's full name/alias.
 - [Freely: 2026 line-up](https://www.freely.co.uk/what-to-watch/trending/big-brother-date-housemates-itv-2026): cross-check of the launch names and current series.
 - [Oddschecker: 26 September cast-name table](https://www.oddschecker.com/insight/tv/20260926-big-brother-2026-odds-philip-regan-favourite-after-chelsey-eviction): published full names, cross-checked where available with [Media Mole's contestant profiles](https://mediamole.co.uk/entertainment/big-brother/). Only names were used; odds and outcomes are not shipped.
@@ -56,7 +59,7 @@ Checked on **27 September 2026**. Source pages can themselves contain spoilers.
 - [ITV: current-series update](https://www.itv.com/presscentre/media-releases/big-brother-streaming-32-new-series-keeps-viewers-hooked) and [ITVX episode listings](https://www.itv.com/watch/big-brother/10a4928): current run and programme terminology.
 - [The Group Chat: official Jedward episode](https://podcasts.apple.com/gb/podcast/we-werent-bringing-the-trouble-jedward-explain-splashgate/id6812015795?i=1000791189069): confirmed guest appearance. Rumoured future guests are excluded.
 
-Update the season-labelled [vocabulary](../src/rules/vocab/bigBrother.ts) when entrants or aliases are confirmed, then update this date and source list. Retain departed participants for catch-up viewers. Do not infer surnames, import private profiles, or store roles, nominations, finishing positions or results. All matching data ships locally; the extension does not scrape sites, fetch cast updates or read viewing history at runtime.
+Update the season-labelled [vocabulary](../src/rules/vocab/bigBrother.ts) when entrants or aliases are confirmed, then update this date and source list. Replace the previous series and its aliases when a new cast is confirmed. Do not infer surnames, import private profiles, or store roles, nominations, finishing positions or results. All matching data ships locally; the extension does not scrape sites, fetch cast updates or read viewing history at runtime.
 
 ## Verification
 

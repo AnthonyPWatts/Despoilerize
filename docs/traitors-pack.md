@@ -7,7 +7,6 @@ Choose **Entertainment → The Traitors** in settings. It saves automatically an
 The pack recognises UK and Celebrity Traitors titles, common hashtags, Uncloaked references, Claudia Winkleman and Ardross Castle. Its cast vocabulary includes:
 
 - All 21 announced contestants for Celebrity Traitors UK series two (2026).
-- All 19 contestants from Celebrity Traitors UK series one (2025).
 - All 22 contestants from The Traitors UK series four (2026).
 
 Names include accented and unaccented spellings, curly and straight apostrophes, Richard E. Grant without the full stop, Myha’la/Myhala, and Ben and Maz's full-name variants. Common first names require nearby game wording; they are not standalone keywords. No contestant roles, finishing positions or actual outcomes are stored.
@@ -20,14 +19,13 @@ The pack uses text available to the extension on supported sites. It cannot read
 
 ## Sources and maintenance
 
-Cast membership checked on **27 September 2026**:
+Cast coverage reviewed on **13 December 2026**:
 
 - [Studio Lambert: 2026 news, Celebrity Traitors S2 cast announcement](https://studiolambert.com/news-2026/).
-- [Studio Lambert: 2025 news, Celebrity Traitors cast announcement](https://studiolambert.com/news-2025/).
 - [Royal Television Society: UK series-four contestant introductions](https://rts.org.uk/article/meet-contestants-traitors-series-four-ages-professions-and-more).
 - [TraitorBase: UK series-four cast](https://traitorbase.com/uk/season-4), used to cross-check full names. Source pages can themselves contain spoilers.
 
-Update the season-labelled arrays in [the vocabulary](../src/rules/vocab/traitors.ts) when a cast is confirmed. Keep existing names for viewers catching up on earlier series, add published aliases where useful, and record the check date here. Use announced cast membership rather than rumours; do not add roles or outcomes. The extension ships this data locally and does not fetch cast lists or viewing history.
+Update the season-labelled arrays in [the vocabulary](../src/rules/vocab/traitors.ts) when a cast is confirmed. Replace the previous cast of that edition, including its short names and aliases. Keep returning participants only when they are confirmed. Use announced cast membership rather than rumours; do not add roles or outcomes. The extension ships this data locally and does not fetch cast lists or viewing history.
 
 ## Verification
 

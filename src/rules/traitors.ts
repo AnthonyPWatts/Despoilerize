@@ -1,6 +1,6 @@
 import type { RulePack } from "../shared/types";
 import {
-  celebrityTraitors2025Cast, celebrityTraitors2026Cast, traitorsNameAliases,
+  celebrityTraitors2026Cast, traitorsNameAliases,
   traitorsShortNames, traitorsUk2026Cast
 } from "./vocab/traitors";
 
@@ -21,7 +21,7 @@ export const traitorsRulePack: RulePack = {
     "the traitors", "celebrity traitors", "traitors uk", "uk traitors",
     "traitors uncloaked", "thetraitors", "celebritytraitors", "thecelebritytraitors",
     "traitorsuk", "traitorsuncloaked", "ardross castle", "claudia winkleman",
-    ...celebrityTraitors2026Cast, ...celebrityTraitors2025Cast,
+    ...celebrityTraitors2026Cast,
     ...traitorsUk2026Cast, ...traitorsNameAliases
   ],
   entityRegexes: [

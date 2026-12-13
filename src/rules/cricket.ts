@@ -1,5 +1,5 @@
 import type { RulePack } from "../shared/types";
-import { cricketRegexes, cricketSafeTerms, cricketSpoilerTerms, englandMenSeptember2026, englandWomenSeptember2026 } from "./vocab/cricket";
+import { cricketRegexes, cricketSafeTerms, cricketSpoilerTerms, englandMen2026, englandWomen2026 } from "./vocab/cricket";
 
 export const cricketRulePack: RulePack = {
   id: "cricket",
@@ -29,13 +29,8 @@ export const englandCricketRulePack: RulePack = {
   entities: [
     "england cricket",
     "england",
-    ...englandMenSeptember2026,
-    ...englandWomenSeptember2026,
-    // Retain established players absent from these September selections.
-    "ben stokes",
-    "mark wood",
-    "phil salt",
-    "jacob bethell"
+    ...englandMen2026,
+    ...englandWomen2026
   ],
   spoilerTerms: cricketSpoilerTerms,
   safeTerms: cricketSafeTerms,

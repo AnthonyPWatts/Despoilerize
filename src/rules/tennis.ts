@@ -1,5 +1,5 @@
 import type { RulePack } from "../shared/types";
-import { tennisCatchUpPlayers, tennisPlayersSeptember2026, tennisRegexes, tennisSafeTerms, tennisSpoilerTerms } from "./vocab/tennis";
+import { tennisPlayers2026, tennisRegexes, tennisSafeTerms, tennisSpoilerTerms } from "./vocab/tennis";
 
 export const tennisRulePack: RulePack = {
   id: "tennis",
@@ -10,8 +10,7 @@ export const tennisRulePack: RulePack = {
     "tennis",
     "atp",
     "wta",
-    ...tennisPlayersSeptember2026,
-    ...tennisCatchUpPlayers,
+    ...tennisPlayers2026,
     "british number one"
   ],
   spoilerTerms: tennisSpoilerTerms,

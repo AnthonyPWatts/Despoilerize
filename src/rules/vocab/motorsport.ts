@@ -1,20 +1,20 @@
-// Checked 27 September 2026. Sources and retention policy: docs/pack-data.md.
+// Reviewed 13 December 2026. Sources and retention policy: docs/pack-data.md.
 
-export const f1Drivers2026 = [
+export const f1Drivers2027 = [
   "verstappen",
   "norris",
   "hamilton",
   "piastri",
   "leclerc",
   "russell",
-  "alonso",
+  "fernando alonso",
   "sainz",
   "bearman",
   "antonelli",
   "lawson",
   "hadjar",
   "hulkenberg",
-  "ocon",
+  "rafael camara",
   "gasly",
   "stroll",
   "albon",
@@ -25,7 +25,7 @@ export const f1Drivers2026 = [
   "bottas"
 ];
 
-export const f1Teams2026 = [
+export const f1Teams2027 = [
   "red bull",
   "mclaren",
   "ferrari",
@@ -39,27 +39,21 @@ export const f1Teams2026 = [
   "cadillac"
 ];
 
-// Retained for earlier races; these are not current grid entries.
-export const f1CatchUpNames = [
-  "tsunoda",
-  "sauber"
-];
-
-export const motoGpRiders2026 = [
+// Ducati has one unconfirmed seat. Only confirmed riders are included.
+export const motoGpRiders2027 = [
   "johann zarco",
   "toprak razgatlioglu",
   "luca marini",
   "diogo moreira",
-  "maverick vinales",
+  "david alonso",
   "fabio quartararo",
-  "franco morbidelli",
+  "daniel holgado",
   "enea bastianini",
   "raul fernandez",
-  "brad binder",
   "joan mir",
   "pedro acosta",
-  "alex rins",
-  "jack miller",
+  "senna agius",
+  "nicolo bulega",
   "fabio di giannantonio",
   "fermin aldeguer",
   "francesco bagnaia",
@@ -67,11 +61,11 @@ export const motoGpRiders2026 = [
   "alex marquez",
   "ai ogura",
   "jorge martin",
-  "marc marquez"
+  "izan guevara"
 ];
 
 // Stable team names omit changeable title sponsors.
-export const motoGpTeams2026 = [
+export const motoGpTeams2027 = [
   "ducati",
   "yamaha",
   "honda",

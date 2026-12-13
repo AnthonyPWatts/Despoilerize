@@ -1,5 +1,5 @@
 // Published names only: no roles, departures or results are encoded here.
-// Sources and refresh instructions: docs/big-brother-pack.md (27 September 2026).
+// Sources and refresh instructions: docs/big-brother-pack.md (13 December 2026).
 export const bigBrotherUk2026Cast = [
   { name: "Yasmin", aliases: [] },
   { name: "Harry", aliases: ["Harry Symonds"] },
@@ -16,7 +16,9 @@ export const bigBrotherUk2026Cast = [
   { name: "Rob", aliases: ["Rob Stirzaker"] },
   { name: "Rhianna", aliases: ["Rhianna Collins"] },
   { name: "Omar", aliases: ["Omar El Mayer"] },
-  { name: "Johanne", aliases: ["Johanne Cade"] }
+  { name: "Johanne", aliases: ["Johanne Cade"] },
+  { name: "Catrin", aliases: [] },
+  { name: "Twinks", aliases: [] }
 ];
 
 // Published variants and programme presenters/guests also need show context.

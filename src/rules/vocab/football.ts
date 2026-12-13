@@ -1,4 +1,4 @@
-// Checked 27 September 2026. Sources and retention policy: docs/pack-data.md.
+// Reviewed 13 December 2026. Sources and retention policy: docs/pack-data.md.
 
 export const premierLeagueClubs2026 = [
   "arsenal",
@@ -21,13 +21,6 @@ export const premierLeagueClubs2026 = [
   "nottingham forest",
   "sunderland",
   "tottenham"
-];
-
-export const premierLeagueCatchUpClubs = [
-  "burnley",
-  "west ham",
-  "wolves",
-  "wolverhampton wanderers"
 ];
 
 export const championshipClubs2026 = [
@@ -55,15 +48,6 @@ export const championshipClubs2026 = [
   "west ham united",
   "wolverhampton wanderers",
   "wrexham"
-];
-
-export const championshipCatchUpClubs = [
-  "coventry city",
-  "sky blues",
-  "hull city",
-  "ipswich town",
-  "leicester city",
-  "sheffield wednesday"
 ];
 
 // Use qualified names for ambiguous clubs, e.g. RC Lens rather than lens.
@@ -106,14 +90,8 @@ export const championsLeagueClubs2026 = [
   "villarreal"
 ];
 
-export const championsLeagueCatchUpClubs = [
-  "ac milan",
-  "juventus",
-  "benfica",
-  "ajax"
-];
-
 export const footballSpoilerTerms = [
+  "win",
   "wins",
   "won",
   "winner",
@@ -140,6 +118,7 @@ export const footballSpoilerTerms = [
   "full-time",
   "ft",
   "score",
+  "victory",
   "result",
   "promoted",
   "relegated",
@@ -159,5 +138,6 @@ export const footballSafeTerms = [
 ];
 
 export const footballRegexes = [
-  "\\b\\d{1,2}\\s*[-–:]\\s*\\d{1,2}\\b"
+  "\\b\\d{1,2}\\s*[-–]\\s*\\d{1,2}\\b",
+  "\\b\\d:\\d\\b"
 ];

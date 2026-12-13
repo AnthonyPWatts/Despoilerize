@@ -1,5 +1,12 @@
 import type { RulePack } from "../shared/types";
-import { f1CatchUpNames, f1Drivers2026, f1Teams2026, motorsportRegexes, motorsportSafeTerms, motorsportSpoilerTerms } from "./vocab/motorsport";
+import { f1Drivers2027, f1Teams2027, motorsportRegexes, motorsportSafeTerms, motorsportSpoilerTerms } from "./vocab/motorsport";
+
+// "Race", "GP" and team names alone are too broad for live incident wording.
+const driver = "\\b(?:" + [...f1Drivers2027, "camara", "alonso"].join("|") + ")\\b";
+const raceContext = "\\b(?:f1|formula (?:1|one)|grand prix|lap \\d+|safety car)\\b";
+const incident = "(?:(?:spin(?:s|ning)?|spun) (?:off|out)|(?:goes|went|runs?|ran) off[- ]track)";
+const leadChange = "(?:(?:re)?takes?|(?:re)?took|loses?|lost|regains?) (?:the )?(?:race )?lead";
+const raceEvent = "\\b(?:" + incident + "|" + leadChange + ")\\b";
 
 export const f1RulePack: RulePack = {
   id: "f1",
@@ -15,15 +22,24 @@ export const f1RulePack: RulePack = {
     "qualifying",
     "sprint race",
     "sprint",
-    "race",
     "paddock",
     "grid",
     "fia",
-    ...f1Drivers2026,
-    ...f1Teams2026,
-    ...f1CatchUpNames
+    ...f1Drivers2027,
+    ...f1Teams2027
+  ],
+  entityRegexes: [
+    "(?<!david )\\b(?:alonso|camara)\\b(?= (?:wins?|takes?|leads?|spins?|spun|crashes|lost|loses|retakes?)\\b)",
+    "\\bcamara\\b.{0,50}\\b(?:pole|podium|haas|grand prix)\\b"
   ],
   spoilerTerms: motorsportSpoilerTerms,
   safeTerms: motorsportSafeTerms,
-  regexes: motorsportRegexes
+  regexes: [
+    ...motorsportRegexes,
+    driver + " (?:has )?" + raceEvent,
+    raceContext + "[^.!?]{0,90}" + raceEvent,
+    raceEvent + "[^.!?]{0,90}" + raceContext,
+    driver + " (?:leads?|leading) (?:after|on lap|from|ahead of|at (?:the )?restart|the race|by \\d+)\\b",
+    "\\bgrand prix\\b[^.!?]{0,60}" + driver + " leads\\b"
+  ]
 };

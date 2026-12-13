@@ -3,7 +3,7 @@ import { getRulePacks } from "../src/rules";
 import { scoreText } from "../src/rules/scoring";
 import { traitorsRulePack } from "../src/rules/traitors";
 import {
-  celebrityTraitors2025Cast, celebrityTraitors2026Cast, traitorsUk2026Cast
+  celebrityTraitors2026Cast, traitorsUk2026Cast
 } from "../src/rules/vocab/traitors";
 
 describe("The Traitors pack", () => {
@@ -46,7 +46,7 @@ describe("The Traitors pack", () => {
     }
   });
 
-  it.each([...celebrityTraitors2026Cast, ...celebrityTraitors2025Cast, ...traitorsUk2026Cast])(
+  it.each([...celebrityTraitors2026Cast, ...traitorsUk2026Cast])(
     "recognises a cast-only spoiler without the show title: %s", name => {
       expect(scoreText(`${name} was banished`, [traitorsRulePack], "balanced").shouldHide).toBe(true);
       expect(scoreText(`Interview with ${name}`, [traitorsRulePack], "lockdown").shouldHide).toBe(true);
@@ -63,7 +63,6 @@ describe("The Traitors pack", () => {
     "Claudia Winkleman returns to host The Traitors",
     "James Acaster announces a comedy tour",
     "Michael Sheen wins a theatre award",
-    "Tom Daley wins Olympic gold",
     "Hannah Fry reveals her new science series"
   ])("keeps non-result coverage visible except in Lockdown: %s", headline => {
     expect(scoreText(headline, [traitorsRulePack], "balanced").shouldHide).toBe(false);
@@ -72,6 +71,9 @@ describe("The Traitors pack", () => {
   });
 
   it.each([
+    "Tom Daley wins Olympic gold",
+    "Alan Carr was banished",
+    "Paloma was banished",
     "James wins a local charity raffle",
     "Police say Rachel Smith was murdered",
     "Faithful dog reunited with owner",
