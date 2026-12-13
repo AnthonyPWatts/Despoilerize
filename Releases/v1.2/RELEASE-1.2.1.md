@@ -27,9 +27,21 @@ SHA-256 of the verified local archive `despoilerize-v1.2.1-chrome-web-store.zip`
 
 The Chromium suite opens the actual toolbar popup, ends a session and checks that hidden cards are revealed. A second test keeps the popup visible across navigation, reloads and tab changes. It checks the tooltip and **Reveal page** on a clean page with zero matches, a disabled site, a browser page and an unsupported website. Unit tests simulate withheld access, silent tabs, malformed replies and a late reply during navigation.
 
-In headless Edge 159.0.4402.55, a clean, signed-out en-GB profile loaded the unpacked candidate ZIP. The real built-in new tab showed **Can’t confirm filtering**, with a matching tooltip and **Reveal page** disabled. Synthetic feeds at `www.msn.com/en-gb` and `msn.com/en-us` each hid two test stories and showed **Filtering this page**. The same fixture on a disabled BBC site showed **Filtering is off for this site**. No signed-in, managed or store-installed profiles were used.
+In headless Edge 159.0.4402.55, synthetic feeds at `www.msn.com/en-gb` and `msn.com/en-us` each hid two test stories and showed **Filtering this page**. The same fixture on a disabled BBC site showed **Filtering is off for this site**. The initial run used a temporary profile. Its sign-in state was not verified.
 
 The BBC News fixture covers the original wording, reveal, an updated headline and neighbouring layout. The topic test pauses F1 while keeping tennis protected, reloads settings and resumes protection on the open page. Unit tests cover midnight and competing alarms. The build reports an advisory about `__dirname` in the Vite configurations for a future loader.
+
+### Browser checks for [#9](https://github.com/AnthonyPWatts/Despoilerize/issues/9)
+
+Headless Edge 159.0.4402.55 and Chromium 148.0.7778.96 loaded the unpacked candidate in temporary profiles. Each browser’s extension settings controlled access to `www.msn.com`. The global session stayed on throughout. After each change, the same MSN fixture was reloaded and the toolbar popup opened. The tooltip matched the popup, and the icon data sent to the browser matched the packaged icons.
+
+| Browser site access | Popup and tooltip | Toolbar icon | Reveal page | Stories hidden |
+| --- | --- | --- | --- | --- |
+| Allowed | Filtering this page | Enabled | Enabled | 2 |
+| Withheld | Can’t confirm filtering | Disabled | Disabled | 0 |
+| Restored | Filtering this page | Enabled | Enabled | 2 |
+
+Edge reported a signed-in, unmanaged en-GB profile with sync off before and after the live comparison. The built-in new tab at `ntp.msn.com` had no separate MSN website frame. The scanner did not reply, the icon stayed neutral and **Reveal page** was disabled. On [MSN UK](https://www.msn.com/en-gb), the top-level scanner confirmed filtering and the icon and **Reveal page** were enabled. A consent prompt blocked access to **Page settings**. No consent choice was made. These checks establish scanner availability, not personalised feed detection.
 
 ## Before submission
 
@@ -39,4 +51,4 @@ Use a clean Chrome or Edge profile. Extract the ZIP, open the extensions page, e
 2. Check the BBC News homepage during live coverage and try the [MSN website checks](../../README.md#msn-verification) in Edge. The original personalised feeds and store-managed upgrade were not tested in this run.
 3. Set a pause on one selected topic, reopen the popup and confirm its date. Verify an early resume, and check a real local-midnight transition with the browser open or after restart.
 4. Recheck pending roster announcements, particularly the remaining Ducati seat. Review the MSN permission notice and [draft store copy](./STORE-LISTING-1.2.1.md) before submitting.
-5. On a supported site with **Always on** and an active topic, confirm **Filtering this page**. Withhold site access in the browser, reload and check that the enabled icon clears and **Reveal page** is disabled. Restore access and reload to confirm filtering returns. Compare the Edge new tab with the MSN website on signed-in and managed profiles where available.
+5. If an organisation-managed Edge test profile is available, compare its built-in new tab with the MSN website and record any differences in feed settings or accessible frames.
