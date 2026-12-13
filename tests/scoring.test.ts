@@ -27,6 +27,29 @@ describe("scoreText", () => {
   });
 
   it.each([
+    "Best of WRC 2024 | Rally Crashes, Action and Raw Sound FIA World Rally Championship",
+    "Women's 3000m Steeplechase | The Last Lap Changed Everything Sprint & Beyond",
+    "FIA announces a penalty in the World Endurance Championship",
+    "Cyclist wins the final sprint race",
+    "Bagnaia wins dramatic MotoGP sprint after Marquez crash"
+  ])("requires independent F1 context for FIA and sprint: %s", text => {
+    for (const sensitivity of ["balanced", "lockdown"] as const) {
+      expect(scoreText(text, [f1RulePack], sensitivity).packIds).toEqual([]);
+    }
+  });
+
+  it.each([
+    "FIA confirms a penalty for Norris",
+    "FIA Formula 1 World Championship results",
+    "FIA Formula1 results",
+    "Piastri wins the sprint race",
+    "Sprint results | British Grand Prix",
+    "Sprint results FORMULA 1"
+  ])("keeps F1 results protected with supporting context: %s", text => {
+    expect(scoreText(text, [f1RulePack], "balanced").shouldHide).toBe(true);
+  });
+
+  it.each([
     "LIVE Sao Paulo Grand Prix: Norris leads after Antonelli spins off",
     "Norris takes the lead at the Monaco GP",
     "Piastri retakes the lead from Norris",

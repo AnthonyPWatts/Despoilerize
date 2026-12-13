@@ -92,7 +92,32 @@ describe("scanDocument YouTube fixtures", () => {
     scanDocument(settings("balanced"), [f1RulePack]);
 
     expect(document.getElementById("spoiler-compact-video")?.getAttribute("data-despoilerze-hidden")).toBe("true");
+    expect(document.getElementById("motogp-compact-video")?.getAttribute("data-despoilerze-hidden")).toBeNull();
     expect(document.getElementById("safe-compact-video")?.getAttribute("data-despoilerze-hidden")).toBeNull();
+  });
+
+  it.each([
+    ["balanced", "Best of WRC 2024 | Rally Crashes, Action and Raw Sound", "FIA World Rally Championship"],
+    ["lockdown", "Women's 3000m Steeplechase | The Last Lap Changed Everything", "Sprint & Beyond"]
+  ] as const)("ignores unrelated channel wording on a reused Home card in %s", (sensitivity, title, channel) => {
+    document.body.innerHTML = `
+      <ytd-rich-item-renderer>
+        <yt-lockup-view-model>
+          <h3><a href="/watch?v=race">Sprint results</a></h3>
+          <span id="channel">FORMULA 1</span>
+        </yt-lockup-view-model>
+      </ytd-rich-item-renderer>`;
+    const card = document.querySelector("ytd-rich-item-renderer")!;
+    const link = card.querySelector("a")!;
+    scanDocument(settings(sensitivity), [f1RulePack]);
+    expect(card.getAttribute("data-despoilerze-hidden")).toBe("true");
+
+    link.href = "/watch?v=unrelated";
+    link.textContent = title;
+    card.querySelector("#channel")!.textContent = channel;
+    scanDocument(settings(sensitivity), [f1RulePack], card);
+    expect(card.hasAttribute("data-despoilerze-hidden")).toBe(false);
+    expect(document.querySelector(".despoilerze-overlay")).toBeNull();
   });
 
   it.each([

@@ -13,18 +13,17 @@ export const f1RulePack: RulePack = {
   label: "Formula 1",
   group: "Motorsport",
   description: "Formula 1 races, qualifying, sprints, drivers, and teams.",
+  // FIA covers several series and sprints span many sports. Require another F1 term on the card.
   entities: [
     "f1",
     "formula 1",
+    "formula1",
     "formula one",
     "grand prix",
     "gp",
     "qualifying",
-    "sprint race",
-    "sprint",
     "paddock",
     "grid",
-    "fia",
     ...f1Drivers2027,
     ...f1Teams2027
   ],
