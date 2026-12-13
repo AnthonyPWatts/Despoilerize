@@ -506,7 +506,6 @@ async function saveNow(): Promise<void> {
   await syncExpiryAlarm(next);
   settings = next;
   renderSchedule();
-  await notifyTabs();
   showSavedMessage();
 }
 
@@ -585,15 +584,6 @@ function currentDraftSettings(): Settings {
     customTerms: lines(customTermsTextArea.value),
     trustedSites: normaliseTrustedSites(settings.trustedSites)
   };
-}
-
-async function notifyTabs(): Promise<void> {
-  const tabs = await chrome.tabs.query({});
-  await Promise.allSettled(
-    tabs
-      .filter(tab => tab.id)
-      .map(tab => chrome.tabs.sendMessage(tab.id!, { type: "DESPOILERZE_SETTINGS_CHANGED" }))
-  );
 }
 
 function lines(value: string): string[] {

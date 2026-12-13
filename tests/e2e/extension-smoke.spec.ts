@@ -42,11 +42,11 @@ test("sets protection schedules and sensitivity from options", async ({ browserN
     await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
     await expect(popup.getByRole("heading", { name: `DeSpoilerize v${manifest.version}` })).toBeVisible();
     await expect(popup.locator("#schedule-description")).toContainText("Always on");
-    await expect(popup.locator("#status-text")).toHaveText("Protection: ON");
+    await expect(popup.locator("#schedule-state")).toHaveText("ON");
 
     await options.getByRole("radio", { name: /Paused/i }).click();
     await expect(options.locator("#autosave-status")).toHaveText("Saved.");
-    await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+    await expect(popup.locator("#schedule-state")).toHaveText("OFF");
 
     const pausedSettings = await readSettings(harness.extensionPage);
     expect(pausedSettings.catchUpMode.schedule?.mode).toBe("paused");
@@ -91,14 +91,14 @@ for (const state of ["on", "off"] as const) {
 
       const popup = await harness.context.newPage();
       await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
-      await expect(popup.locator("#status-text")).toHaveText(`Protection: ${state.toUpperCase()}`);
+      await expect(popup.locator("#schedule-state")).toHaveText(`${state.toUpperCase()}`);
       await options.getByRole("button", { name: "Expand all" }).click();
       await options.locator("input[data-pack-id='big-brother']").check();
       const expected = { ...saved, enabledPacks: [...saved.enabledPacks, "big-brother"] };
       await expect.poll(() => readSettings(harness.extensionPage)).toEqual(expected);
       await options.reload();
       await expect(options.locator("input[data-pack-id='big-brother']")).toBeChecked();
-      await expect(popup.locator("#status-text")).toHaveText(`Protection: ${state.toUpperCase()}`);
+      await expect(popup.locator("#schedule-state")).toHaveText(`${state.toUpperCase()}`);
       expect(await readSettings(harness.extensionPage)).toEqual(expected);
     } finally {
       await harness.context.close();
@@ -131,10 +131,10 @@ test("popup protects now without replacing the saved schedule", async ({ browser
 
     const popup = await harness.context.newPage();
     await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
-    await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+    await expect(popup.locator("#schedule-state")).toHaveText("OFF");
 
     await popup.getByRole("button", { name: "Protect now" }).click();
-    await expect(popup.locator("#status-text")).toHaveText("Protection: ON");
+    await expect(popup.locator("#schedule-state")).toHaveText("ON");
     await expect(popup.getByRole("button", { name: "Return to schedule" })).toBeVisible();
 
     const overrideSettings = await readSettings(harness.extensionPage);
@@ -142,7 +142,7 @@ test("popup protects now without replacing the saved schedule", async ({ browser
     expect(overrideSettings.catchUpMode.override?.state).toBe("on");
 
     await popup.getByRole("button", { name: "Return to schedule" }).click();
-    await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+    await expect(popup.locator("#schedule-state")).toHaveText("OFF");
 
     const restoredSettings = await readSettings(harness.extensionPage);
     expect(restoredSettings.catchUpMode.schedule?.mode).toBe("custom");
@@ -185,7 +185,7 @@ for (const surface of ["popup", "options"] as const) {
       const control = surface === "popup" ? popup : options;
       await control.getByRole("button", { name: "I'm caught up", exact: true }).click();
 
-      await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+      await expect(popup.locator("#schedule-state")).toHaveText("OFF");
       await expect(popup.locator("#next-protection")).toHaveText("Tomorrow at 00:00");
       await expect(popup.locator("#protection-ends")).toHaveText("Tomorrow at 23:59");
       await expect(options.locator("#protection-ends")).toHaveText("Tomorrow at 23:59");
@@ -206,13 +206,13 @@ for (const surface of ["popup", "options"] as const) {
       await expect(options.locator("#autosave-status")).toHaveText("Saved.");
       expect((await readSettings(harness.extensionPage)).catchUpMode.override).toEqual(ended.catchUpMode.override);
       await popup.reload();
-      await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+      await expect(popup.locator("#schedule-state")).toHaveText("OFF");
       await expect(popup.locator("#session-status")).toContainText("You're caught up");
       await popup.screenshot({ path: testInfo.outputPath("caught-up-popup.png"), fullPage: true });
       await options.locator(".schedule-panel").screenshot({ path: testInfo.outputPath("caught-up-settings.png") });
 
       await control.getByRole("button", { name: "Return to schedule", exact: true }).click();
-      await expect(popup.locator("#status-text")).toHaveText("Protection: ON");
+      await expect(popup.locator("#schedule-state")).toHaveText("ON");
       await expect(options.getByRole("button", { name: "I'm caught up", exact: true })).toBeEnabled();
       await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(1);
       expect((await readSettings(harness.extensionPage)).catchUpMode.override).toBeUndefined();
@@ -456,9 +456,9 @@ test("content script hides, reveals, and responds to settings changes", async ({
 
     const popup = await harness.context.newPage();
     await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
-    await expect(popup.locator("#status")).toHaveText("Protection: ON");
-
     await page.bringToFront();
+    await expect(popup.locator("#status-text")).toHaveText("Filtering this page");
+    await expect(popup.locator("#reveal-all")).toBeEnabled();
     await popup.evaluate(() => {
       document.getElementById("reveal-all")?.click();
     });
@@ -1147,6 +1147,108 @@ async function sendSettingsChanged(extensionPage: ExtensionHarness["extensionPag
     await chrome.tabs.sendMessage(tab.id, { type: "DESPOILERZE_SETTINGS_CHANGED" });
   }, url);
 }
+
+test("the toolbar popup checks the active page on open and follows the end of a session", async ({ playwright }) => {
+  const { context, extensionPage } = await launchExtension(playwright);
+  try {
+    await writeSettings(extensionPage, {
+      catchUpMode: {
+        enabled: true, sensitivity: "balanced",
+        schedule: { mode: "always", days: [], startTime: "00:00", endTime: "23:59" }
+      },
+      enabledPacks: ["world-cup-2026"], customTerms: [], trustedSites: []
+    });
+    const page = await context.newPage();
+    await page.route("https://www.bbc.co.uk/sport", route => route.fulfill({
+      contentType: "text/html", body: bbcFixtureHtml()
+    }));
+    await page.goto("https://www.bbc.co.uk/sport");
+    const hidden = page.locator("[data-despoilerze-hidden='true']");
+    await expect(hidden).toHaveCount(1);
+    await page.bringToFront();
+    await extensionPage.evaluate(() => chrome.action.openPopup());
+    const status = () => extensionPage.evaluate(() => {
+      const popup = chrome.extension.getViews({ type: "popup" })[0]?.document;
+      return {
+        label: popup?.getElementById("status-text")?.textContent,
+        revealDisabled: popup?.querySelector<HTMLButtonElement>("#reveal-all")?.disabled
+      };
+    });
+    await expect.poll(status).toEqual({ label: "Filtering this page", revealDisabled: false });
+    await extensionPage.evaluate(() => {
+      chrome.extension.getViews({ type: "popup" })[0].document.getElementById("caught-up")!.click();
+    });
+    await expect.poll(status).toEqual({ label: "Protection is off", revealDisabled: true });
+    await expect(hidden).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("popup and toolbar follow the current document, site access and selected topics", async ({ playwright }, testInfo) => {
+  const { context, extensionId, extensionPage } = await launchExtension(playwright);
+  try {
+    const settings: Settings = {
+      catchUpMode: { enabled: true, sensitivity: "balanced" },
+      enabledPacks: ["f1"], customTerms: [], trustedSites: []
+    };
+    await writeSettings(extensionPage, settings);
+    const popup = await context.newPage();
+    await popup.goto(extensionUrl(extensionId, "src/popup/index.html"));
+    const page = await context.newPage();
+    const bbc = "https://www.bbc.co.uk/news";
+    const other = "https://example.org/";
+    for (const url of [bbc, other]) {
+      await page.route(url, route => route.fulfill({ contentType: "text/html", body: "<h2>Local weather</h2>" }));
+    }
+    const checkStatus = async (label: string) => {
+      await expect(popup.locator("#status-text")).toHaveText(label);
+      await expect(popup.locator("#reveal-all")).toBeEnabled({ enabled: label === "Filtering this page" });
+      await expect.poll(() => extensionPage.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return chrome.action.getTitle({ tabId: tab.id });
+      })).toBe("DeSpoilerize · " + label);
+    };
+
+    await page.goto(bbc);
+    await checkStatus("Filtering this page");
+    await expect(page.locator("[data-despoilerze-hidden='true']")).toHaveCount(0);
+    await popup.locator("main").screenshot({ path: testInfo.outputPath("filtering.png") });
+    await page.goto(other);
+    await checkStatus("Can’t confirm filtering");
+    await expect(popup.locator("#schedule-state")).toHaveText("ON");
+    await expect(popup.locator("#toggle")).toBeEnabled();
+    await expect(popup.locator("#open-options")).toBeEnabled();
+    await popup.locator("main").screenshot({ path: testInfo.outputPath("unconfirmed.png") });
+    await page.goBack();
+    await checkStatus("Filtering this page");
+    await page.reload();
+    await checkStatus("Filtering this page");
+    const otherTab = await context.newPage();
+    await otherTab.goto("chrome://version/");
+    await checkStatus("Can’t confirm filtering");
+    await page.bringToFront();
+    await checkStatus("Filtering this page");
+
+    await writeSettings(extensionPage, { ...settings, trustedSites: ["www.bbc.co.uk"] });
+    await checkStatus("Filtering is off for this site");
+    await expect(popup.locator("#open-options")).toHaveText(/Manage sites/);
+    await writeSettings(extensionPage, { ...settings, enabledPacks: [] });
+    await checkStatus("No topics selected");
+    await expect(popup.locator("#enabled-packs-summary")).toHaveText("None selected");
+    const paused = { ...settings, pausedUntil: { f1: "2099-01-15" } };
+    await writeSettings(extensionPage, paused);
+    await checkStatus("All topics paused");
+    await writeSettings(extensionPage, { ...paused, customTerms: ["My local team"] });
+    await checkStatus("Filtering this page");
+    await writeSettings(extensionPage, { ...settings, catchUpMode: { ...settings.catchUpMode, enabled: false } });
+    await checkStatus("Protection is off");
+    await writeSettings(extensionPage, settings);
+    await checkStatus("Filtering this page");
+  } finally {
+    await context.close();
+  }
+});
 
 function bbcFixtureHtml(): string {
   return `<!doctype html>

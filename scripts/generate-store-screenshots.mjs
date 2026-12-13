@@ -47,9 +47,8 @@ try {
   await waitForInitialSettings(extensionPage);
   await writeCaptureSettings(extensionPage);
 
-  await capturePopup(context, extensionId);
+  await captureProtectedPage(context, extensionId);
   await captureOptions(context, extensionId);
-  await captureProtectedPage(context);
 
   console.log(`Captured 5 screenshots from the running extension in ${outputDir}`);
 } finally {
@@ -57,10 +56,11 @@ try {
   await rm(userDataDir, { recursive: true, force: true });
 }
 
-async function capturePopup(browserContext, extensionId) {
+async function capturePopup(browserContext, extensionId, protectedPage) {
   const page = await browserContext.newPage();
   await page.goto(extensionUrl(extensionId, "src/popup/index.html"));
-  await page.locator("#status-text", { hasText: "Protection: ON" }).waitFor();
+  await protectedPage.bringToFront();
+  await page.locator("#status-text", { hasText: "Filtering this page" }).waitFor();
 
   // The popup DOM and styles are the built extension's own. This capture-only
   // layout centres it in the store viewport without imitating browser chrome.
@@ -120,7 +120,7 @@ async function captureOptions(browserContext, extensionId) {
   await page.close();
 }
 
-async function captureProtectedPage(browserContext) {
+async function captureProtectedPage(browserContext, extensionId) {
   const page = await browserContext.newPage();
   const fixtureUrl = "https://www.bbc.co.uk/despoilerize-capture-fixture";
 
@@ -136,6 +136,7 @@ async function captureProtectedPage(browserContext) {
   await page.getByRole("button", { name: "Reveal all on page" }).first().waitFor();
 
   await page.evaluate(() => window.scrollTo(0, 0));
+  await capturePopup(browserContext, extensionId, page);
   await capture(page, "04-spoiler-hidden-on-page.png");
 
   await page.locator("#reveal-showcase").evaluate(element => element.scrollIntoView({ block: "start" }));

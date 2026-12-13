@@ -2,7 +2,7 @@ import { activeTopicIds } from "../shared/topicPauses";
 import { getRulePacks } from "../rules";
 import type { Settings } from "../shared/types";
 import { getSettings, isCatchUpModeActive } from "../shared/storage";
-import { getProtectionState } from "../shared/protectionState";
+import { getScannerStatus } from "../shared/protectionState";
 import { scanDocument } from "./scanner";
 import { clearProcessed, queueDetachedOverlayUpdate, resetHiddenProtection, revealAll } from "./obfuscator";
 import { isYouTubePage } from "./containerSelection";
@@ -10,21 +10,26 @@ import { YouTubeShortsTracker } from "./youtubeShorts";
 import { getContentRoots, isMSNPage } from "./msn";
 
 let settings: Settings | null = null;
+let scanned = false;
+let refresh: Promise<void>;
 let scanQueued = false;
 const pendingScanRoots = new Set<ParentNode>();
 const shortsTracker = new YouTubeShortsTracker();
 
 async function initialise(): Promise<void> {
   settings = await getSettings();
-  void updateActionIcon();
-
   observeDocumentChanges();
+  scanPage();
+  // A restored document may have missed a settings change while it was cached.
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) refresh = refreshSettings().then(reportReady);
+  });
+  reportReady();
+}
 
-  if (!isCatchUpModeActive(settings)) {
-    return;
-  }
-
-  runScan();
+function reportReady(): void {
+  // Wake the worker if document_idle ran after the tab finished loading.
+  void chrome.runtime.sendMessage({ type: "DESPOILERZE_PAGE_READY" }).catch(() => {});
 }
 
 function observeDocumentChanges(): void {
@@ -147,49 +152,45 @@ function queueScan(roots: ParentNode[] = [document]): void {
   }, 250);
 }
 
-async function updateActionIcon(): Promise<void> {
-  if (!settings) return;
-
-  const response = await chrome.runtime.sendMessage({
-    type: "DESPOILERZE_PAGE_STATE_CHANGED",
-    state: getProtectionState(settings, window.location.hostname)
-  }).catch(() => {
-    // The background service worker may be unavailable during extension reloads.
-  });
-
-  if (response?.ok === false) {
-    console.warn(`DeSpoilerize could not update the action icon: ${response.error ?? "unknown error"}`);
+function scanPage(): void {
+  scanned = false;
+  if (settings && getScannerStatus(settings, location.hostname) === "filtering") {
+    runScan();
+    scanned = true;
   }
 }
 
+function pageStatus() {
+  if (!settings) return "unconfirmed";
+  const state = getScannerStatus(settings, location.hostname);
+  // A schedule or topic may have resumed before the alarm has rescanned this document.
+  return state === "filtering" && !scanned ? "unconfirmed" : state;
+}
+
+async function refreshSettings(): Promise<void> {
+  scanned = false;
+  settings = await getSettings();
+  // Re-evaluate automatic hides without treating the change as a deliberate reveal.
+  resetHiddenProtection(getScannerStatus(settings, location.hostname) === "filtering");
+  clearProcessed();
+  scanPage();
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  void (async () => {
-    if (message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
-      settings = await getSettings();
-      void updateActionIcon();
-      // Re-evaluate automatic hides under the new policy without treating a
-      // settings change as a deliberate reveal for the rest of the page session.
-      resetHiddenProtection(getProtectionState(settings, window.location.hostname) === "enabled");
-      clearProcessed();
-      if (!isCatchUpModeActive(settings)) {
-        sendResponse({ ok: true });
-        return;
-      }
-      runScan();
-      sendResponse({ ok: true });
-      return;
-    }
+  if (message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
+    refresh = refresh.then(refreshSettings, refreshSettings);
+  }
 
-    if (message?.type === "DESPOILERZE_REVEAL_ALL") {
-      revealAll();
-      sendResponse({ ok: true });
-      return;
-    }
+  if (message?.type === "DESPOILERZE_GET_PAGE_STATUS" || message?.type === "DESPOILERZE_SETTINGS_CHANGED") {
+    void refresh.then(() => sendResponse({ status: pageStatus() }), () => sendResponse({ status: "unconfirmed" }));
+    return true;
+  }
 
-    sendResponse({ ok: false });
-  })();
-
-  return true;
+  if (message?.type === "DESPOILERZE_REVEAL_ALL") {
+    const available = pageStatus() === "filtering";
+    if (available) revealAll();
+    sendResponse({ ok: available });
+  }
 });
 
-void initialise();
+refresh = initialise();

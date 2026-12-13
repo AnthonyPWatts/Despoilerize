@@ -66,18 +66,37 @@ button {
   gap: 10px;
   padding: 9px 10px;
   border-radius: 8px;
-  font-weight: 750;
+  background: #282932;
+  color: var(--muted);
+}
+
+#status-text {
+  font-size: 14px;
+}
+
+#status-detail {
+  margin-top: 3px;
+  color: var(--muted);
 }
 
 .status.on {
+  color: var(--green);
   background: rgba(36,59,36,0.9);
 }
 
-.status.off {
-  background: rgba(59,36,36,0.9);
+.status.on .status-icon::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 0 3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .status-icon {
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   border: 2px solid currentColor;
@@ -229,6 +248,10 @@ button {
   border: 1px solid rgba(255,143,164,0.58);
   background: var(--danger-bg);
   color: var(--rose);
+}
+
+#paused-topics {
+  margin: 0 0 8px;
 }
 
 .timezone-note {

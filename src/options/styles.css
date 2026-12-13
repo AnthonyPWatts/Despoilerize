@@ -593,6 +593,10 @@ textarea::placeholder {
   align-items: center;
 }
 
+.helper a {
+  color: #c7bfff;
+}
+
 .footer-panel a {
   color: #c7bfff;
   font-weight: 720;

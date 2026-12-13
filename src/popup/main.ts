@@ -1,3 +1,4 @@
+import { pageLabels, type PageStatus } from "../shared/pageStatus";
 import { activeTopicIds, topicResumeDate } from "../shared/topicPauses";
 import type { ProtectionOverride, ProtectionScheduleMode, Settings } from "../shared/types";
 import { getAllRulePacks } from "../rules";
@@ -18,6 +19,8 @@ import {
 import { cloneSchedule, defaultSchedule } from "../shared/schedulePresets";
 
 let settings: Settings;
+let activeTabId: number | undefined;
+let pageStatus: PageStatus = "checking";
 
 const statusElement = mustGet<HTMLElement>("status");
 const statusTextElement = mustGet<HTMLElement>("status-text");
@@ -39,6 +42,7 @@ async function initialise(): Promise<void> {
   renderTitle();
   settings = await getSettings();
   render();
+  watchActivePage();
 
   toggleButton.addEventListener("click", () => {
     void update(toggleProtectionOverride);
@@ -53,7 +57,13 @@ async function initialise(): Promise<void> {
   });
 
   optionsButton.addEventListener("click", () => {
-    void chrome.runtime.openOptionsPage();
+    const section = pageStatus === "siteDisabled" ? "trusted-sites-title"
+      : pageStatus === "topicsPaused" || pageStatus === "noTopics" ? "topics-title" : "";
+    if (section) {
+      void chrome.tabs.create({ url: chrome.runtime.getURL("src/options/index.html#" + section) });
+    } else {
+      void chrome.runtime.openOptionsPage();
+    }
   });
 
   chrome.storage.onChanged.addListener(changes => {
@@ -64,6 +74,47 @@ async function initialise(): Promise<void> {
       render();
     });
   });
+}
+
+function watchActivePage(): void {
+  const port = chrome.runtime.connect({ name: "page-status" });
+  let request = 0;
+  async function checkActiveTab(): Promise<void> {
+    const check = ++request;
+    activeTabId = undefined;
+    showPageStatus("checking");
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (check !== request) return;
+    activeTabId = tab?.id;
+    if (activeTabId == null) return showPageStatus("unconfirmed");
+    port.postMessage({ tabId: activeTabId });
+  }
+
+  port.onMessage.addListener(({ tabId, status }) => {
+    if (tabId !== activeTabId) return;
+    showPageStatus(status);
+    if (status !== "checking") render();
+  });
+  port.onDisconnect.addListener(() => {
+    chrome.tabs.onActivated.removeListener(checkActiveTab);
+    showPageStatus("unconfirmed");
+  });
+  chrome.tabs.onActivated.addListener(checkActiveTab);
+  void checkActiveTab();
+}
+
+function showPageStatus(status: PageStatus): void {
+  pageStatus = status;
+  statusTextElement.textContent = pageLabels[status];
+  statusElement.classList.toggle("on", status === "filtering");
+  revealAllButton.disabled = status !== "filtering";
+  const detail = mustGet<HTMLElement>("status-detail");
+  detail.textContent = status === "unconfirmed"
+    ? "Browser pages, including Edge’s new tab, aren’t covered. On supported sites, check site access or reload."
+    : status === "unsupported" ? "See supported sites in settings." : "";
+  detail.hidden = !detail.textContent;
+  optionsButton.querySelector("span")!.textContent = status === "siteDisabled" ? "Manage sites"
+    : status === "topicsPaused" || status === "noTopics" ? "Manage topics" : "Manage protection";
 }
 
 function renderTitle(): void {
@@ -81,10 +132,8 @@ function render(): void {
   const caughtUp = override?.reason === "caught-up";
 
   const activeIds = activeTopicIds(settings);
-  const allPaused = !activeIds.length && settings.enabledPacks.length > 0 && !settings.customTerms.length;
-  statusTextElement.textContent = active && allPaused ? "All topics paused" : `Protection: ${active ? "ON" : "OFF"}`;
-  statusElement.classList.toggle("on", active && !allPaused);
-  statusElement.classList.toggle("off", !active || allPaused);
+  const allPaused = !activeIds.length && settings.enabledPacks.length > 0 && !settings.customTerms.some(term => term.trim());
+  mustGet<HTMLElement>("schedule-state").textContent = active ? "ON" : "OFF";
 
   toggleButton.querySelector("span:last-child")!.textContent = buttonText(active, override);
   caughtUpButton.disabled = !active;
@@ -93,7 +142,9 @@ function render(): void {
     : active
       ? "End this session when you've finished watching."
       : "There is no active protection session to end.";
-  scheduleDescriptionElement.textContent = scheduleDescription(schedule.mode, schedule, override);
+  scheduleDescriptionElement.textContent = settings.catchUpMode.schedule
+    ? scheduleDescription(schedule.mode, schedule, override)
+    : "Manual protection";
 
   if (caughtUp) {
     const upcomingWindow = overrideTransition ? getNextProtectionWindow(settings, overrideTransition) : null;
@@ -116,6 +167,11 @@ function render(): void {
       ? `After ${formatScheduleDateTime(overrideTransition)}`
       : "When you return to schedule";
     protectionEndsElement.textContent = "Paused now";
+  } else if (!settings.catchUpMode.schedule) {
+    nextProtectionElement.textContent = active ? "Active now" : "Not scheduled";
+    protectionEndsElement.textContent = active && settings.catchUpMode.expiresAtUtc
+      ? formatScheduleDateTime(new Date(settings.catchUpMode.expiresAtUtc))
+      : active ? "When paused" : "Not scheduled";
   } else if (nextWindow && schedule.mode !== "always") {
     nextProtectionElement.textContent = active ? "Active now" : formatScheduleDateTime(nextWindow.start);
     protectionEndsElement.textContent = formatScheduleDateTime(nextWindow.end);
@@ -129,11 +185,7 @@ function render(): void {
 
   if (allPaused) {
     caughtUpButton.disabled = true;
-    sessionStatusElement.textContent = "Manage protection to resume individual topics early.";
-    if (active) {
-      nextProtectionElement.textContent = "Topics paused";
-      protectionEndsElement.textContent = "See dates below";
-    }
+    sessionStatusElement.textContent = "Resume a topic early in settings.";
   }
 
   sensitivitySummaryElement.textContent = formatSensitivity(settings.catchUpMode.sensitivity);
@@ -177,7 +229,7 @@ function describeEnabledPacks(enabledPackIds: string[]): string {
   const packs = getAllRulePacks().filter(pack => enabledPackIds.includes(pack.id));
 
   if (packs.length === 0) {
-    return "custom terms only";
+    return settings.customTerms.some(term => term.trim()) ? "Custom terms only" : "None selected";
   }
 
   if (packs.length <= 4) {
@@ -234,23 +286,16 @@ async function update(mutator: (draft: Settings) => void): Promise<void> {
   await syncExpiryAlarm(next);
   settings = next;
   render();
-  await notifyTabs();
-}
-
-async function notifyTabs(): Promise<void> {
-  const tabs = await chrome.tabs.query({});
-  await Promise.allSettled(
-    tabs
-      .filter(tab => tab.id)
-      .map(tab => chrome.tabs.sendMessage(tab.id!, { type: "DESPOILERZE_SETTINGS_CHANGED" }))
-  );
 }
 
 async function revealAllOnPage(): Promise<void> {
+  if (revealAllButton.disabled || activeTabId == null) return;
+  const tabId = activeTabId;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) {
-    await chrome.tabs.sendMessage(tab.id, { type: "DESPOILERZE_REVEAL_ALL" }).catch(() => {});
-  }
+  if (tab?.id !== tabId || activeTabId !== tabId || revealAllButton.disabled) return;
+  const response = await chrome.tabs.sendMessage(tabId, { type: "DESPOILERZE_REVEAL_ALL" }, { frameId: 0 })
+    .catch(() => undefined);
+  if (!response?.ok && activeTabId === tabId) showPageStatus("unconfirmed");
 }
 
 function mustGet<T extends HTMLElement>(id: string): T {

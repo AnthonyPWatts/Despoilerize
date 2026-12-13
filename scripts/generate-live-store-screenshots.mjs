@@ -83,10 +83,10 @@ try {
   const popupTarget = (await cdp.send("Target.getTargets")).targetInfos.find(target => target.url.endsWith("/src/popup/index.html"));
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId: popupTarget.targetId, flatten: false });
   const popup = targetCommands(cdp, sessionId);
-  await expect.poll(async () => (await popup("Runtime.evaluate", { expression: "document.querySelector('#status-text')?.textContent", returnByValue: true })).result.value).toBe("Protection: ON");
+  await expect.poll(async () => (await popup("Runtime.evaluate", { expression: "document.querySelector('#status-text')?.textContent", returnByValue: true })).result.value).toBe("Filtering this page");
   await capturePopup(popup, "protection-popup.png");
   await popup("Runtime.evaluate", { expression: "document.querySelector('#caught-up').click()" });
-  await expect.poll(async () => (await popup("Runtime.evaluate", { expression: "document.querySelector('#status-text')?.textContent", returnByValue: true })).result.value).toBe("Protection: OFF");
+  await expect.poll(async () => (await popup("Runtime.evaluate", { expression: "document.querySelector('#status-text')?.textContent", returnByValue: true })).result.value).toBe("Protection is off");
   await capturePopup(popup, "caught-up-popup.png");
   await cdp.send("Target.closeTarget", { targetId: popupTarget.targetId });
   await cdp.detach();

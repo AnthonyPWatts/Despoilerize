@@ -1,14 +1,16 @@
 import { activeTopicIds } from "./topicPauses";
 import { isCatchUpModeActive } from "./expiry";
+import { getRulePacks } from "../rules";
+import type { ScannerStatus } from "./pageStatus";
 import type { Settings } from "./types";
 
-export type ProtectionState = "enabled" | "disabled" | "paused";
-
-export function getProtectionState(settings: Settings, hostname?: string): ProtectionState {
-  if (!isCatchUpModeActive(settings)) return "disabled";
-  if (hostname && isTrustedHostname(settings, hostname)) return "paused";
-  if (settings.enabledPacks.length && !settings.customTerms.length && !activeTopicIds(settings).length) return "paused";
-  return "enabled";
+export function getScannerStatus(settings: Settings, hostname?: string): ScannerStatus {
+  if (!isCatchUpModeActive(settings)) return "off";
+  if (hostname && isTrustedHostname(settings, hostname)) return "siteDisabled";
+  if (settings.customTerms.some(term => term.trim()) || getRulePacks(activeTopicIds(settings)).length) {
+    return "filtering";
+  }
+  return getRulePacks(settings.enabledPacks).length ? "topicsPaused" : "noTopics";
 }
 
 export function isTrustedHostname(settings: Settings, hostname: string): boolean {

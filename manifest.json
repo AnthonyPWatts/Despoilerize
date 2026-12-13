@@ -20,7 +20,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "DeSpoilerize",
+    "default_title": "DeSpoilerize · Can’t confirm filtering",
     "default_popup": "src/popup/index.html",
     "default_icon": {
       "16": "public/disabled-16.png",

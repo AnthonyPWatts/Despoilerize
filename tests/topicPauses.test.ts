@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { activeTopicIds, clearExpiredTopicPauses, topicResumeDate } from "../src/shared/topicPauses";
 import { syncExpiryAlarm } from "../src/shared/expiry";
-import { getProtectionState } from "../src/shared/protectionState";
+import { getScannerStatus } from "../src/shared/protectionState";
 import type { Settings } from "../src/shared/types";
 
 function settings(): Settings {
@@ -34,9 +34,9 @@ describe("individual topic pauses", () => {
   it("shows a paused icon only when nothing else is protected", () => {
     const value = settings();
     value.pausedUntil = { f1: "2999-01-01", tennis: "2999-01-02" };
-    expect(getProtectionState(value)).toBe("paused");
+    expect(getScannerStatus(value)).toBe("topicsPaused");
     value.customTerms.push("My team");
-    expect(getProtectionState(value)).toBe("enabled");
+    expect(getScannerStatus(value)).toBe("filtering");
   });
 
   it("uses the earliest of independent dates and the usual alarm", async () => {

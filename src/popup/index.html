@@ -10,10 +10,13 @@
     <main class="popup">
       <header class="popup-header">
         <h1 id="popup-title">DeSpoilerize</h1>
-        <p id="status" class="status off">
+        <div id="status" class="status" role="status">
           <span class="status-icon" aria-hidden="true"></span>
-          <span id="status-text">Protection: OFF</span>
-        </p>
+          <div>
+            <strong id="status-text">Checking this page…</strong>
+            <p id="status-detail" hidden></p>
+          </div>
+        </div>
       </header>
 
       <button id="toggle" class="primary" type="button">
@@ -25,18 +28,18 @@
         <header class="panel-header">
           <span class="panel-icon purple" aria-hidden="true">Cal</span>
           <div>
-            <h2 id="schedule-title">Protection schedule</h2>
+            <h2 id="schedule-title">Global session · <span id="schedule-state"></span></h2>
             <p id="schedule-description">Every weekend</p>
           </div>
         </header>
 
         <div class="summary-row">
           <div>
-            <span>Next protection:</span>
+            <span>Session start</span>
             <strong id="next-protection">Not scheduled</strong>
           </div>
           <div>
-            <span>Ends:</span>
+            <span>Session end</span>
             <strong id="protection-ends">Not scheduled</strong>
           </div>
         </div>
@@ -48,7 +51,7 @@
 
       <section class="panel setup-panel" aria-label="Current protection setup">
         <div>
-          <span>Protecting</span>
+          <span>Topics</span>
           <strong id="enabled-packs-summary"></strong>
         </div>
         <div>
@@ -64,7 +67,7 @@
           <span>Manage protection</span>
           <span aria-hidden="true">></span>
         </button>
-        <button id="reveal-all" class="danger" type="button">
+        <button id="reveal-all" class="danger" type="button" disabled>
           <span>Reveal page</span>
         </button>
       </div>

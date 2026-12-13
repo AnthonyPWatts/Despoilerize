@@ -1,10 +1,10 @@
 import { clearExpiredTopicPauses } from "../shared/topicPauses";
-import type { ProtectionState } from "../shared/protectionState";
-import type { Settings } from "../shared/types";
-import { getProtectionState } from "../shared/protectionState";
+import { pageLabels, scannerReply, type PageStatus } from "../shared/pageStatus";
+import { supportedSites } from "../shared/supportedSites";
 import { getSettings, isCatchUpModeActive, saveSettings, SETTINGS_KEY } from "../shared/storage";
 import { clearExpiredProtectionOverride, EXPIRY_ALARM_NAME, syncExpiryAlarm } from "../shared/expiry";
 
+type ProtectionState = "enabled" | "disabled" | "paused";
 const actionIconPaths: Record<ProtectionState, Record<number, string>> = {
   enabled: {
     16: "public/enabled-16.png",
@@ -46,64 +46,126 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (changes[SETTINGS_KEY].newValue) void syncExpiryAlarm(changes[SETTINGS_KEY].newValue);
 });
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type !== "DESPOILERZE_PAGE_STATE_CHANGED") return;
-  const tabId = sender.tab?.id;
-  if (!tabId || !isProtectionState(message.state)) {
-    sendResponse({ ok: false });
-    return;
-  }
+// Only keep in-flight checks and open popups. Never cache a positive result by tab ID.
+const checks = new Map<number, symbol>();
+const popups = new Map<chrome.runtime.Port, number>();
 
-  void (async () => {
-    await setActionIcon(message.state, tabId);
-    sendResponse({ ok: true });
-  })().catch(error => {
-    sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) });
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== "page-status") return;
+  port.onDisconnect.addListener(() => popups.delete(port));
+  port.onMessage.addListener(({ tabId }) => {
+    if (!Number.isInteger(tabId)) return;
+    popups.set(port, tabId);
+    void refreshTab(tabId);
   });
-
-  return true;
 });
+
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message?.type === "DESPOILERZE_PAGE_READY" && sender.frameId === 0 && sender.tab?.id != null) {
+    // Probe the current top frame. A late notification may refer to the previous document.
+    void refreshTab(sender.tab.id);
+  }
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === "loading" || change.status === "complete") void refreshTab(tabId);
+});
+chrome.tabs.onActivated.addListener(({ tabId }) => void refreshTab(tabId));
+chrome.tabs.onRemoved.addListener(tabId => checks.delete(tabId));
 
 async function reconcileExpiryState(): Promise<void> {
   const settings = await getSettings();
   clearExpiredTopicPauses(settings);
-  const removedExpiredOverride = clearExpiredProtectionOverride(settings);
+  clearExpiredProtectionOverride(settings);
 
   if (!settings.catchUpMode.schedule && !isCatchUpModeActive(settings) && settings.catchUpMode.enabled) {
     settings.catchUpMode.enabled = false;
     settings.catchUpMode.expiresAtUtc = undefined;
-    await saveSettings(settings);
-    await syncExpiryAlarm(settings);
-    await refreshActionState(settings);
-    await notifyTabs();
-    return;
-  }
-
-  if (removedExpiredOverride) {
-    await saveSettings(settings);
-    await syncExpiryAlarm(settings);
-    await refreshActionState(settings);
-    await notifyTabs();
-    return;
   }
 
   await saveSettings(settings);
   await syncExpiryAlarm(settings);
-  await refreshActionState(settings);
+  await refreshActionState();
 }
 
-async function refreshActionState(settings?: Settings): Promise<void> {
-  const currentSettings = settings ?? await getSettings();
-  await setActionIcon(getProtectionState(currentSettings));
-  await notifyTabs();
+async function refreshActionState(): Promise<void> {
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id != null) void refreshTab(tab.id, true);
+  }
 }
 
-async function setActionIcon(state: ProtectionState, tabId?: number): Promise<void> {
-  const details = tabId
-    ? { imageData: await getActionIconData(state), tabId }
-    : { imageData: await getActionIconData(state) };
+async function refreshTab(tabId: number, settingsChanged = false): Promise<void> {
+  const check = Symbol();
+  checks.set(tabId, check);
+  const current = () => checks.get(tabId) === check;
+  // Deliver settings even if a popup check supersedes this toolbar update.
+  const update = settingsChanged ? askScanner(tabId, "DESPOILERZE_SETTINGS_CHANGED") : undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
 
-  await chrome.action.setIcon(details);
+  try {
+    const pending = new Promise<PageStatus>(resolve => {
+      timeout = setTimeout(() => resolve("unconfirmed"), 1500);
+    });
+    await showStatus(tabId, "checking", current);
+    if (!current()) return;
+    const tab = await chrome.tabs.get(tabId);
+    if (!current()) return;
+
+    // A hidden URL can indicate a restricted page or withheld access. Never infer which.
+    let status: PageStatus;
+    if (tab.url && !isSupportedUrl(tab.url)) {
+      status = "unsupported";
+    } else if (tab.status === "loading") {
+      // The outgoing document can still answer during navigation.
+      status = await pending;
+    } else {
+      const reply = update ?? askScanner(tabId, "DESPOILERZE_GET_PAGE_STATUS");
+      status = await Promise.race([reply, pending]);
+    }
+    await showStatus(tabId, status, current);
+  } catch {
+    // The tab can close between querying it and setting the action.
+    if (current()) await showStatus(tabId, "unconfirmed", current).catch(() => {});
+  } finally {
+    clearTimeout(timeout);
+    if (current()) checks.delete(tabId);
+  }
+}
+
+async function askScanner(tabId: number, type: string): Promise<PageStatus> {
+  try {
+    const response = await chrome.tabs.sendMessage(tabId, { type }, { frameId: 0 });
+    return scannerReply(response?.status);
+  } catch {
+    return "unconfirmed";
+  }
+}
+
+function isSupportedUrl(url: string): boolean {
+  const { protocol, hostname } = new URL(url);
+  return protocol === "https:" && supportedSites.some(site => site.domains.includes(hostname));
+}
+
+async function showStatus(tabId: number, status: PageStatus, current: () => boolean): Promise<void> {
+  const icon = status === "filtering" ? "enabled"
+    : status === "siteDisabled" || status === "topicsPaused" ? "paused" : "disabled";
+  const imageData = await getActionIconData(icon);
+  if (!current()) return;
+
+  for (const [port, watched] of popups) {
+    if (watched !== tabId) continue;
+    try {
+      port.postMessage({ tabId, status });
+    } catch {
+      // The popup closed before its disconnect event arrived.
+      popups.delete(port);
+    }
+  }
+  await Promise.all([
+    chrome.action.setTitle({ tabId, title: `DeSpoilerize · ${pageLabels[status]}` }),
+    chrome.action.setIcon({ tabId, imageData })
+  ]);
 }
 
 function getActionIconData(state: ProtectionState): Promise<Record<number, ImageData>> {
@@ -141,18 +203,4 @@ async function loadImageData(path: string): Promise<ImageData> {
 
   context.drawImage(bitmap, 0, 0);
   return context.getImageData(0, 0, bitmap.width, bitmap.height);
-}
-
-function isProtectionState(value: unknown): value is ProtectionState {
-  return value === "enabled" || value === "disabled" || value === "paused";
-}
-
-export async function notifyTabs(): Promise<void> {
-  const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) {
-    if (!tab.id) continue;
-    chrome.tabs.sendMessage(tab.id, { type: "DESPOILERZE_SETTINGS_CHANGED" }).catch(() => {
-      // Content script may not be available on internal/browser pages.
-    });
-  }
 }

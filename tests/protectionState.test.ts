@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getProtectionState, isTrustedHostname } from "../src/shared/protectionState";
+import { getScannerStatus, isTrustedHostname } from "../src/shared/protectionState";
 import type { Settings } from "../src/shared/types";
 
 function settings(enabled = true, trustedSites: string[] = []): Settings {
@@ -15,16 +15,35 @@ function settings(enabled = true, trustedSites: string[] = []): Settings {
 }
 
 describe("protection state", () => {
-  it("uses the disabled icon state when Catch-up Mode is off", () => {
-    expect(getProtectionState(settings(false), "www.bbc.co.uk")).toBe("disabled");
+  it("reports the scanner state when Catch-up Mode is off", () => {
+    expect(getScannerStatus(settings(false), "www.bbc.co.uk")).toBe("off");
   });
 
-  it("uses the enabled icon state when Catch-up Mode protects the page", () => {
-    expect(getProtectionState(settings(true), "www.bbc.co.uk")).toBe("enabled");
+  it("reports the scanner state when Catch-up Mode protects the page", () => {
+    expect(getScannerStatus(settings(true), "www.bbc.co.uk")).toBe("filtering");
   });
 
-  it("uses the paused icon state for trusted sites", () => {
-    expect(getProtectionState(settings(true, ["f1tv.formula1.com"]), "f1tv.formula1.com")).toBe("paused");
+  it("reports the scanner state for trusted sites", () => {
+    expect(getScannerStatus(settings(true, ["f1tv.formula1.com"]), "f1tv.formula1.com")).toBe("siteDisabled");
+  });
+});
+
+describe("scanner readiness", () => {
+  it("requires a usable topic or a custom term", () => {
+    const value = settings();
+    value.enabledPacks = ["retired-topic"];
+    value.customTerms = [" "];
+    expect(getScannerStatus(value)).toBe("noTopics");
+    value.enabledPacks = [];
+    value.customTerms = ["My team"];
+    expect(getScannerStatus(value)).toBe("filtering");
+  });
+
+  it("keeps filtering when one selected topic is paused", () => {
+    const value = settings();
+    value.enabledPacks.push("tennis");
+    value.pausedUntil = { f1: "2999-01-01" };
+    expect(getScannerStatus(value)).toBe("filtering");
   });
 });
 
