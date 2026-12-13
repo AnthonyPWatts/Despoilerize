@@ -4,13 +4,13 @@
 
 Choose the shows and sports you're catching up on: Big Brother, The Traitors, other reality TV, Formula 1, football and more.
 
-## Current test build
+## Install DeSpoilerize
 
-**v1.2.0** is an unpublished test build adding MSN support. Download the [Chrome/Edge test package](./Releases/v1.2/despoilerize-v1.2.0-chrome-web-store.zip) and follow the [Edge installation and testing instructions](./Releases/v1.2/README.md). No store submission or GitHub release has been made for this version. Existing store installations will not automatically receive the test build.
+On 13 December 2026 the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof) listed **v1.1.0** and displayed 28 September 2026 as the update date. The latest [GitHub release](https://github.com/AnthonyPWatts/Despoilerize/releases/latest) was **v0.5.4**. Install from the store in Chrome or Microsoft Edge for automatic updates.
 
-For the published extension, use the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof), which also supports installation in Microsoft Edge. The [v1.1.0 notes](./Releases/v1.1/README.md) record the earlier store submission; their submission status is historical.
+## Local release candidate
 
-Install from the store to receive automatic updates. Unpacked development installations use the local `dist` folder and require a rebuild and extension reload to pick up changes.
+**v1.2.1** adds MSN website support, per-topic pauses, live Formula 1 protection and updated topic data. See the [candidate notes and test instructions](./Releases/v1.2/RELEASE-1.2.1.md). This build has not been submitted or published. The [v1.2.0 MSN test build](./Releases/v1.2/README.md) remains available separately.
 
 ## See it in use
 
@@ -44,6 +44,12 @@ See the [before-and-after screenshots, toolbar popup and settings](./Releases/v1
 - Reveal all on current page
 - MutationObserver support for dynamic feeds
 - Friendlier hidden-card reason text
+
+## Pausing one topic
+
+In **Manage protection → Topics to protect**, choose **Pause until** beside a selected topic. For example, set Formula 1 to 15 January to leave tennis and other topics running. The pause expires at the start of 15 January in the browser’s local time. Your normal schedule still applies, so a weekend-only schedule waits for the next active weekend.
+
+The popup lists paused topics. Choose **Resume** in settings to cancel a pause early. Unchecking a topic removes its pause. Other selected topics and custom terms can still match the same story. Pause dates follow the existing settings sync and export behaviour.
 
 ## Ending a protection session
 
@@ -138,7 +144,7 @@ The command requires internet access and fails if the required thumbnails, signe
 3. Set sensitivity to Lockdown.
 4. Confirm settings changes save automatically without a separate save step.
 5. Visit YouTube, Google News, BBC Sport, The Guardian, MSN or Google Search.
-6. Search or browse for protected topics such as F1, World Cup 2026, or Reality TV.
+6. Search or browse for protected topics such as F1, Football World Cup, or Reality TV.
 7. Confirm likely spoiler cards are blurred while safe preview/how-to-watch pages remain usable in Balanced mode.
 8. Use Reveal once or Reveal all on page.
 9. During an active session, select **I'm caught up**. Confirm open pages reveal, the saved schedule stays selected, and the next protection time moves to the next session. Reopen the popup to confirm the choice persists, then use **Return to schedule** to restore the schedule.
@@ -206,21 +212,21 @@ Automated MSN checks use synthetic fixtures based on the open shadow-root struct
 
 ## Protection Packs
 
-Pack data was audited on **27 September 2026**, including current motorsport grids, 2026/27 football membership, England cricket selections and US sports teams. See the [all-pack audit, sources and coverage limits](./docs/pack-data.md). Older names are retained for catch-up viewing; packs do not filter by season or publication date.
+The [13 December 2026 review](./docs/pack-data.md) covers all 22 packs. Current rosters replace older line-ups. The extension uses bundled text rules and has no live fixture feed. The Football World Cup pack keeps existing selections and now requires tournament wording instead of matching individual countries.
 
 The options page now supports grouped protection packs, including:
 
 - Motorsport: Formula 1, MotoGP
-- Football: general football, World Cup 2026, Premier League, Championship, Champions League, England football
+- Football: general football, Football World Cup, Premier League, Championship, Champions League, England football
 - Rugby: rugby union, Six Nations, rugby league
 - Cricket: cricket, England cricket, The Ashes
 - Tennis: tennis, Wimbledon, Grand Slams
 - US sports: NFL, NBA
 - Entertainment: Reality TV, The Traitors, Big Brother
 
-**The Traitors** has a dedicated pack covering UK and Celebrity Traitors, including all 21 announced celebrities for 2026, the 2025 celebrity cast and the UK series-four contestants. It recognises cast names, banishments, murders, recruitment, role reveals and finale spoilers. Select **Entertainment → The Traitors** in settings; changes save automatically. See [coverage, sources and sensitivity guidance](./docs/traitors-pack.md).
+**The Traitors** has a dedicated pack covering UK and Celebrity Traitors, including the 21 announced celebrities for 2026 and the UK series-four contestants. It recognises cast names, banishments, murders, recruitment, role reveals and finale spoilers. Select **Entertainment → The Traitors** in settings; changes save automatically. See [coverage, sources and sensitivity guidance](./docs/traitors-pack.md).
 
-**Big Brother** has a dedicated UK pack with all 16 published 2026 launch names, verified full names and aliases, nominations, evictions, departures and twist wording. Select **Entertainment → Big Brother** independently of the broader Reality TV pack. Common first names require programme context. See [coverage, sources and sensitivity guidance](./docs/big-brother-pack.md).
+**Big Brother** has a dedicated UK pack with 16 launch housemates and two later entrants from 2026, verified full names and aliases, nominations, evictions, departures and twist wording. Select **Entertainment → Big Brother** independently of the broader Reality TV pack. Common first names require programme context. See [coverage, sources and sensitivity guidance](./docs/big-brother-pack.md).
 
 ## Custom protected terms
 

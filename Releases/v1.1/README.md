@@ -1,5 +1,9 @@
 # DeSpoilerize v1.1.0
 
+## Publication status
+
+On 13 December 2026 the [Chrome Web Store](https://chromewebstore.google.com/detail/despoilerize/ekckhdeeoilbnocmcpnhbcocbapjpmof) listed **v1.1.0** and displayed 28 September 2026 as the update date. The latest [GitHub release](https://github.com/AnthonyPWatts/Despoilerize/releases/latest) was **v0.5.4**. The submission record below describes the state on the day of submission.
+
 ## Submission status — 27 September 2026
 
 **Submitted to the Chrome Web Store; pending review.** Automatic publication after approval is enabled. This package supersedes the unpublished v1.0.0 preparation and includes the dedicated Big Brother pack. The dashboard confirmed draft v1.1.0 and published v0.5.4 before submission. No v1.1.0 Git tag or GitHub release has been created; store approval and publication remain outstanding.

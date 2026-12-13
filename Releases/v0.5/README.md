@@ -1,5 +1,7 @@
 # DeSpoilerize v0.5
 
+**Historical archive.** The [v1.1.0 store release](../v1.1/README.md) superseded v0.5.4 and included the v0.5.5 YouTube fixes. [Issue #5](https://github.com/AnthonyPWatts/Despoilerize/issues/5) still needs verification during ordinary browsing. The records below describe each build at the time.
+
 Chrome Web Store release assets for DeSpoilerize v0.5.x.
 
 ## v0.5.5 bug fix
