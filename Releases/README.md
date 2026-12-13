@@ -7,6 +7,7 @@ On 13 December 2026 the [Chrome Web Store](https://chromewebstore.google.com/det
 ## v1.2 — local builds
 
 - [v1.2.1 release candidate and verification](./v1.2/RELEASE-1.2.1.md) — ZIP held locally
+- [v1.2.1 draft store description and reviewer notes](./v1.2/STORE-LISTING-1.2.1.md)
 - [v1.2.0 changes, Edge installation and testing instructions](./v1.2/README.md)
 - [v1.2.0 Chrome/Edge test package](./v1.2/despoilerize-v1.2.0-chrome-web-store.zip)
 - [Package checksum](./v1.2/SHA256SUMS.txt)

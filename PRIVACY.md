@@ -10,7 +10,7 @@ DeSpoilerize does not collect, transmit, sell, rent, or share personal data.
 
 DeSpoilerize scans visible page text locally in your browser to decide whether an item may contain a protected topic spoiler.
 
-Page content is not sent to any server.
+Page content is not sent to any server. The toolbar checks whether the current page’s scanner is running. This check stays in the browser and does not save page addresses.
 
 ## Settings
 
@@ -18,7 +18,7 @@ DeSpoilerize stores extension settings using the browser's extension storage. Th
 
 - whether Catch-up Mode is enabled
 - protection schedules, temporary overrides and the current session's caught-up state
-- selected protection packs
+- selected protection packs and topic pause dates
 - sensitivity level
 - custom protected terms
 - supported sites where filtering is disabled

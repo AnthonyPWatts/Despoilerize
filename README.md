@@ -10,7 +10,7 @@ On 13 December 2026 the [Chrome Web Store](https://chromewebstore.google.com/det
 
 ## Local release candidate
 
-**v1.2.1** adds MSN website support, per-topic pauses, live Formula 1 protection and updated topic data. See the [candidate notes and test instructions](./Releases/v1.2/RELEASE-1.2.1.md). This build has not been submitted or published. The [v1.2.0 MSN test build](./Releases/v1.2/README.md) remains available separately.
+**v1.2.1** adds [current-page filtering status](#is-this-page-being-filtered), MSN website support, per-topic pauses, live Formula 1 protection and updated topic data. See the [candidate notes and test instructions](./Releases/v1.2/RELEASE-1.2.1.md). This build has not been submitted or published. The [v1.2.0 MSN test build](./Releases/v1.2/README.md) remains available separately.
 
 ## See it in use
 
@@ -44,6 +44,29 @@ See the [before-and-after screenshots, toolbar popup and settings](./Releases/v1
 - Reveal all on current page
 - MutationObserver support for dynamic feeds
 - Friendlier hidden-card reason text
+
+## Is this page being filtered?
+
+In v1.2.1, hover over the toolbar icon or open the popup. **Filtering this page** means the main document has run a scan and is watching for changes. You can see this even when nothing has been hidden. The scanner can still miss spoilers.
+
+The **Global session** panel shows your schedule and temporary overrides across sites. A session can be on while the page in front of you is unprotected.
+
+| Popup message | What to do |
+| --- | --- |
+| Checking this page… | Wait for the page to load. |
+| Can’t confirm filtering | Treat the page as unprotected. If it’s a supported website, check extension site access and reload the tab. |
+| This page isn’t supported | Check the [supported sites](#supported-sites). |
+| Filtering is off for this site | Choose **Manage sites** to turn it back on. |
+| All topics paused or No topics selected | Choose **Manage topics** to resume or select a topic. Custom terms can still run on their own. |
+| Protection is off | Check the next session or start protection from the popup. |
+
+**Reveal page** is only available while filtering is confirmed. You can always change the schedule and open settings.
+
+### Edge new tab
+
+Edge’s built-in MSN feed can show spoilers even when filtering works on the MSN website. To keep your search box and quick links but hide the feed, open **Page settings** (the cog on a new tab) and turn **Show feed** off or choose **Content off**. The controls vary by version and organisation.
+
+[Open the MSN website](https://www.msn.com/) and check the popup there. DeSpoilerize leaves your new tab and browser settings alone.
 
 ## Pausing one topic
 
@@ -199,7 +222,7 @@ This version only runs on sites covered by the extension's host permissions:
 
 ### MSN verification
 
-MSN support in local builds scans story cards and digest rows, including headlines inside nested open shadow roots. It follows newly inserted cards and lazy component upgrades, blurs complete cards without changing their grid placement, and supports the existing reveal and per-site filtering controls. Browser-managed pages such as `edge://newtab` are outside these permissions; open MSN at `https://www.msn.com/en-gb` instead. Closed shadow roots and text burnt into images cannot be read.
+MSN support in local builds scans story cards and digest rows, including headlines inside nested open shadow roots. It follows newly inserted cards and lazy component upgrades, blurs complete cards without changing their grid placement, and supports the existing reveal and per-site filtering controls. See [Edge new tab](#edge-new-tab) for the separate built-in feed. Closed shadow roots and text burnt into images cannot be read.
 
 After building and reloading the unpacked extension, reload the MSN tab:
 
