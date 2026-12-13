@@ -1,3 +1,4 @@
+import { clearExpiredTopicPauses, localDateKey, topicResumeDate } from "../shared/topicPauses";
 import type { ProtectionSchedule, ProtectionScheduleMode, RulePackGroup, Settings, Sensitivity } from "../shared/types";
 import { defaultSettings } from "../shared/defaultSettings";
 import { getRulePackGroups } from "../rules";
@@ -94,6 +95,10 @@ async function initialise(): Promise<void> {
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "sync" || !changes[SETTINGS_KEY]) return;
     const change = changes[SETTINGS_KEY];
+    if (saveTimeout === undefined && JSON.stringify(settings.pausedUntil) !== JSON.stringify(change.newValue?.pausedUntil)) {
+      settings.pausedUntil = change.newValue?.pausedUntil;
+      renderSportsGroups();
+    }
     if (JSON.stringify(change.oldValue?.catchUpMode?.override) === JSON.stringify(change.newValue?.catchUpMode?.override)) return;
 
     // Keep popup session actions in sync without replacing unsaved preferences.
@@ -226,6 +231,8 @@ function renderGroup(group: RulePackGroup): HTMLElement {
     checkbox.dataset.groupId = group.id;
     checkbox.addEventListener("change", () => {
       updatePackSelection(pack.id, checkbox.checked);
+      if (!checkbox.checked && settings.pausedUntil) delete settings.pausedUntil[pack.id];
+      renderPause();
       refreshGroupCount(group.id);
       queueSave();
     });
@@ -237,7 +244,48 @@ function renderGroup(group: RulePackGroup): HTMLElement {
     small.textContent = pack.description ?? "";
 
     label.append(checkbox, text, small);
-    list.appendChild(label);
+    const pause = document.createElement("div");
+    pause.className = "topic-pause";
+    const date = document.createElement("input");
+    date.type = "date";
+    date.setAttribute("aria-label", "Pause " + pack.label + " until");
+    const resume = document.createElement("button");
+    resume.type = "button";
+    resume.textContent = "Resume";
+    resume.setAttribute("aria-label", "Resume " + pack.label);
+
+    function renderPause(): void {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      date.min = localDateKey(tomorrow);
+      const until = topicResumeDate(settings, pack.id);
+      date.value = until ? localDateKey(until) : "";
+      pause.hidden = !checkbox.checked;
+      resume.hidden = !date.value;
+    }
+
+    function changePause(): void {
+      if (!date.reportValidity()) {
+        renderPause();
+        return;
+      }
+      if (date.value) {
+        settings.pausedUntil = { ...settings.pausedUntil, [pack.id]: date.value };
+      } else if (settings.pausedUntil) {
+        delete settings.pausedUntil[pack.id];
+      }
+      renderPause();
+      queueSave();
+    }
+    date.addEventListener("change", changePause);
+    resume.addEventListener("click", () => {
+      date.value = "";
+      changePause();
+      date.focus();
+    });
+    pause.append("Pause until", date, resume);
+    renderPause();
+    list.append(label, pause);
   }
 
   card.append(header, list);
@@ -453,6 +501,7 @@ async function saveNow(): Promise<void> {
     trustedSites: normaliseTrustedSites(settings.trustedSites)
   };
 
+  clearExpiredTopicPauses(next);
   await saveSettings(next);
   await syncExpiryAlarm(next);
   settings = next;

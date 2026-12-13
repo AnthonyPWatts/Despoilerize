@@ -1,3 +1,4 @@
+import { activeTopicIds } from "../shared/topicPauses";
 import { getRulePacks } from "../rules";
 import type { Settings } from "../shared/types";
 import { getSettings, isCatchUpModeActive } from "../shared/storage";
@@ -124,7 +125,7 @@ function observeDocumentChanges(): void {
 function runScan(roots: ParentNode[] = [document]): void {
   if (!settings || !isCatchUpModeActive(settings)) return;
 
-  const rulePacks = getRulePacks(settings.enabledPacks);
+  const rulePacks = getRulePacks(activeTopicIds(settings));
   for (const root of new Set([...shortsTracker.update(), ...roots])) {
     scanDocument(settings, rulePacks, root);
   }

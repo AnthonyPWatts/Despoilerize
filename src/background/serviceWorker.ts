@@ -1,3 +1,4 @@
+import { clearExpiredTopicPauses } from "../shared/topicPauses";
 import type { ProtectionState } from "../shared/protectionState";
 import type { Settings } from "../shared/types";
 import { getProtectionState } from "../shared/protectionState";
@@ -42,6 +43,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "sync" || !changes[SETTINGS_KEY]) return;
 
   void refreshActionState();
+  if (changes[SETTINGS_KEY].newValue) void syncExpiryAlarm(changes[SETTINGS_KEY].newValue);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -64,6 +66,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 async function reconcileExpiryState(): Promise<void> {
   const settings = await getSettings();
+  clearExpiredTopicPauses(settings);
   const removedExpiredOverride = clearExpiredProtectionOverride(settings);
 
   if (!settings.catchUpMode.schedule && !isCatchUpModeActive(settings) && settings.catchUpMode.enabled) {

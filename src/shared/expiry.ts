@@ -1,3 +1,4 @@
+import { topicResumeDate } from "./topicPauses";
 import type { ProtectionOverride, Settings } from "./types";
 import { getNextProtectionStart, getNextProtectionTransition, isScheduledProtectionActive } from "./schedule";
 
@@ -102,26 +103,18 @@ export async function syncExpiryAlarm(settings: Settings): Promise<void> {
 
   await chrome.alarms.clear(EXPIRY_ALARM_NAME);
 
-  const overrideTransition = getProtectionOverrideTransition(settings);
-  if (overrideTransition && overrideTransition > new Date()) {
-    await chrome.alarms.create(EXPIRY_ALARM_NAME, { when: overrideTransition.getTime() });
-    return;
+  const now = new Date();
+  const next = getProtectionOverrideTransition(settings, now) ?? (
+    settings.catchUpMode.schedule
+      ? getNextProtectionTransition(settings, now)
+      : settings.catchUpMode.enabled ? getValidExpiryDate(settings.catchUpMode.expiresAtUtc) : null
+  );
+  const transitions = [next, ...settings.enabledPacks.map(id => topicResumeDate(settings, id, now))]
+    .filter((date): date is Date => date !== null && date > now);
+
+  if (transitions.length) {
+    await chrome.alarms.create(EXPIRY_ALARM_NAME, { when: Math.min(...transitions.map(date => date.getTime())) });
   }
-
-  if (settings.catchUpMode.schedule) {
-    const nextTransition = getNextProtectionTransition(settings);
-    if (nextTransition && nextTransition > new Date()) {
-      await chrome.alarms.create(EXPIRY_ALARM_NAME, { when: nextTransition.getTime() });
-    }
-    return;
-  }
-
-  if (!settings.catchUpMode.enabled) return;
-
-  const expiresAt = getValidExpiryDate(settings.catchUpMode.expiresAtUtc);
-  if (!expiresAt || expiresAt <= new Date()) return;
-
-  await chrome.alarms.create(EXPIRY_ALARM_NAME, { when: expiresAt.getTime() });
 }
 
 function formatTime(date: Date): string {

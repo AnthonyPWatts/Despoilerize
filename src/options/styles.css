@@ -439,6 +439,30 @@ button {
   align-items: start;
 }
 
+.topic-pause:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.topic-pause input, .topic-pause button {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text);
+  background: var(--shell);
+}
+
+.topic-pause button {
+  background: var(--purple-soft);
+  cursor: pointer;
+}
+
 .sports-pack input {
   margin-top: 2px;
   accent-color: var(--purple);

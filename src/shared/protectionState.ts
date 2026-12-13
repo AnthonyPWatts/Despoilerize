@@ -1,3 +1,4 @@
+import { activeTopicIds } from "./topicPauses";
 import { isCatchUpModeActive } from "./expiry";
 import type { Settings } from "./types";
 
@@ -6,6 +7,7 @@ export type ProtectionState = "enabled" | "disabled" | "paused";
 export function getProtectionState(settings: Settings, hostname?: string): ProtectionState {
   if (!isCatchUpModeActive(settings)) return "disabled";
   if (hostname && isTrustedHostname(settings, hostname)) return "paused";
+  if (settings.enabledPacks.length && !settings.customTerms.length && !activeTopicIds(settings).length) return "paused";
   return "enabled";
 }
 

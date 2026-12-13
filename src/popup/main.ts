@@ -1,3 +1,4 @@
+import { activeTopicIds, topicResumeDate } from "../shared/topicPauses";
 import type { ProtectionOverride, ProtectionScheduleMode, Settings } from "../shared/types";
 import { getAllRulePacks } from "../rules";
 import { getSettings, saveSettings, SETTINGS_KEY } from "../shared/storage";
@@ -79,9 +80,11 @@ function render(): void {
   const nextWindow = getNextProtectionWindow(settings);
   const caughtUp = override?.reason === "caught-up";
 
-  statusTextElement.textContent = `Protection: ${active ? "ON" : "OFF"}`;
-  statusElement.classList.toggle("on", active);
-  statusElement.classList.toggle("off", !active);
+  const activeIds = activeTopicIds(settings);
+  const allPaused = !activeIds.length && settings.enabledPacks.length > 0 && !settings.customTerms.length;
+  statusTextElement.textContent = active && allPaused ? "All topics paused" : `Protection: ${active ? "ON" : "OFF"}`;
+  statusElement.classList.toggle("on", active && !allPaused);
+  statusElement.classList.toggle("off", !active || allPaused);
 
   toggleButton.querySelector("span:last-child")!.textContent = buttonText(active, override);
   caughtUpButton.disabled = !active;
@@ -124,8 +127,24 @@ function render(): void {
     protectionEndsElement.textContent = "Not scheduled";
   }
 
+  if (allPaused) {
+    caughtUpButton.disabled = true;
+    sessionStatusElement.textContent = "Manage protection to resume individual topics early.";
+    if (active) {
+      nextProtectionElement.textContent = "Topics paused";
+      protectionEndsElement.textContent = "See dates below";
+    }
+  }
+
   sensitivitySummaryElement.textContent = formatSensitivity(settings.catchUpMode.sensitivity);
-  packSummaryElement.textContent = describeEnabledPacks(settings.enabledPacks);
+  packSummaryElement.textContent = allPaused ? "None until topics resume" : describeEnabledPacks(activeIds);
+  const pauses = getAllRulePacks().filter(pack => settings.enabledPacks.includes(pack.id)).flatMap(pack => {
+    const date = topicResumeDate(settings, pack.id);
+    return date ? [pack.label + " until " + date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })] : [];
+  });
+  const paused = mustGet<HTMLElement>("paused-topics");
+  paused.hidden = pauses.length === 0;
+  paused.textContent = pauses.length ? "Paused: " + pauses.join(", ") : "";
 }
 
 function currentSchedule() {

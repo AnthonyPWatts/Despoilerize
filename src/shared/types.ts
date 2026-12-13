@@ -26,6 +26,8 @@ export type CatchUpMode = {
 export type Settings = {
   catchUpMode: CatchUpMode;
   enabledPacks: string[];
+  // Local calendar dates (YYYY-MM-DD). Protection follows the schedule again at midnight.
+  pausedUntil?: Record<string, string>;
   customTerms: string[];
   trustedSites: string[];
 };
