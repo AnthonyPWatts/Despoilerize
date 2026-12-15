@@ -71,15 +71,26 @@ On 13 December 2026, headless Chromium 148.0.7778.96 and Edge 159.0.4402.55 load
 
 The two MSN hosts and `scripting` use [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions). Installation, upgrade and settings import do not request them. **Filter** is a synced preference. Browser permissions stay separate.
 
-Headless Chromium could not accept the native site prompt. For the opt-in checks, separate disposable profiles in Chromium and Edge started with the two host grants preloaded. With the original candidate manifest restored, **Allow MSN** requested scripting and registered the scanner. Both MSN fixtures hid two stories each, including after restart without reopening Settings. In Chromium, removing one host narrowed the registration. **Remove MSN access** cleared the open pages, returned their status to **Can’t confirm filtering** and left BBC protection running. No MSN access remained after restart. The automated decline check simulated a negative browser response.
+On 13 December 2026, Chrome for Testing 148.0.7778.96 and Edge 159.0.4402.55 displayed the native permission prompt in separate disposable profiles. Each test upgraded the unpacked v1.1.0 build first, with no MSN grants. The prompt named only `msn.com` and `www.msn.com`. Windows UI Automation invoked the actual **Deny** and **Allow** buttons in the hidden test browser. The BBC and YouTube fixtures each hid one spoiler at every step. The v1.1.0 settings stayed unchanged.
 
-The [store-managed update](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings#update-permissions) and first-time native confirmation remain unverified. Chromium [exempts unpacked installations from its permission increase check](https://github.com/chromium/chromium/blob/148.0.7778.96/chrome/browser/extensions/chrome_extension_registrar_delegate.cc#L487-L541).
+| Step | Hidden stories on each MSN host |
+| --- | --- |
+| After upgrade, before opting in | 0 |
+| Deny access | 0 |
+| Request again and allow access | 2 |
+| Remove MSN access | 0 |
+
+Separate restart tests used disposable profiles with the two site grants preloaded. After opt-in, both sites filtered again after restart without reopening Settings. Removing one host narrowed the registration in Chromium. Revoking access cleared the open pages, returned their status to **Can’t confirm filtering** and survived a restart. The regular Playwright suite still simulates a decline.
+
+### Packed upgrade
+
+Chrome for Testing packed both versions with one disposable signing key. Both CRX3 signatures and the shared test extension ID were verified. All 44 files in v1.1.0 and 46 files in v1.2.1 matched their respective ZIPs byte for byte. The automated file drop displayed **Drop to install**, but Chrome reported **No dragged path**. Neither package was installed. The [packed upgrade](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings#update-permissions) and store delivery remain unverified. Chromium [exempts unpacked installations from its permission increase check](https://github.com/chromium/chromium/blob/148.0.7778.96/chrome/browser/extensions/chrome_extension_registrar_delegate.cc#L487-L541).
 
 ## Before submission
 
 Use a clean Chrome or Edge profile. Extract the ZIP, open the extensions page, enable Developer mode and load the folder containing `manifest.json`. Confirm the popup reports **v1.2.1**. If testing in a profile with an existing installation, export settings first and avoid running both copies together.
 
-1. Verify that a packed update from v1.1.0 to v1.2.1 stays enabled without a new site prompt. In **Supported sites**, decline **Allow MSN** and check existing protection. Try again, approve the prompt, reload MSN and check filtering. Finalise the [draft store copy](./STORE-LISTING-1.2.1.md).
+1. In a separate disposable Chromium profile, install the locally signed v1.1.0 CRX and enable protection. Drop the v1.2.1 CRX signed with the same test key onto the extensions page without removing v1.1.0. Confirm the extension stays enabled without a new site prompt, reload a supported page and check filtering. MSN should remain off until explicitly allowed. Finalise the [draft store copy](./STORE-LISTING-1.2.1.md).
 2. Check the BBC News homepage during live coverage and try the [MSN website checks](../../README.md#msn-verification) in Edge on a personalised feed.
 3. Check a topic pause across a real local midnight. Recheck pending roster announcements, particularly the remaining Ducati seat.
 4. If an organisation-managed Edge test profile is available, compare its built-in new tab with the MSN website and record any differences in feed settings or accessible frames.
