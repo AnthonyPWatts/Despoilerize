@@ -3,6 +3,8 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Settings } from "../../src/shared/types";
+import { defaultSettings } from "../../src/shared/defaultSettings";
+import { SETUP_DRAFT_KEY, SETUP_PENDING_KEY, SETUP_PATH } from "../../src/shared/onboarding";
 
 const extensionPath = resolve("dist");
 const settingsKey = "despoilerze.settings";
@@ -19,6 +21,126 @@ type PlaywrightApi = {
     launchPersistentContext: typeof chromium.launchPersistentContext;
   };
 };
+
+test("first install opens resumable setup and applies chosen topics only after saving", async ({ playwright }, testInfo) => {
+  const harness = await launchExtension(playwright, true);
+  try {
+    const welcome = harness.context.pages().find(page => page.url().endsWith(SETUP_PATH))!;
+    await expect(welcome.getByRole("heading", { name: "What are you catching up on?" })).toBeVisible();
+    expect((await readSettings(harness.extensionPage)).enabledPacks).toEqual([]);
+    expect((await readSettings(harness.extensionPage)).catchUpMode.enabled).toBe(false);
+    await welcome.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(welcome.getByRole("alert")).toContainText("Choose at least one topic");
+    await welcome.getByText("Football", { exact: false }).first().click();
+    await welcome.getByRole("checkbox", { name: "Premier League", exact: true }).check();
+    await welcome.getByLabel("Something else?").fill("The Traitors");
+    await expect.poll(() => harness.extensionPage.evaluate(async key => (await chrome.storage.local.get(key))[key]?.customTerms, SETUP_DRAFT_KEY)).toEqual(["The Traitors"]);
+    await welcome.screenshot({ path: testInfo.outputPath("topics-desktop.png"), fullPage: true });
+    await welcome.close();
+
+    const popup = await harness.context.newPage();
+    await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
+    await expect(popup.getByRole("button", { name: "Finish setup" })).toBeVisible();
+    await expect(popup.locator("#protection-controls")).toBeHidden();
+    const reopenedPromise = harness.context.waitForEvent("page");
+    await popup.getByRole("button", { name: "Finish setup" }).click();
+    const reopened = await reopenedPromise;
+    await expect(reopened.getByRole("checkbox", { name: "Premier League", exact: true })).toBeChecked();
+    await expect(reopened.getByLabel("Something else?")).toHaveValue("The Traitors");
+    await reopened.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(reopened.getByRole("radio", { name: /^Always on/ })).toBeChecked();
+    await expect(reopened.getByRole("radio", { name: /^Balanced/ })).toBeChecked();
+    await reopened.screenshot({ path: testInfo.outputPath("protection-desktop.png"), fullPage: true });
+    expect((await readSettings(harness.extensionPage)).catchUpMode.enabled).toBe(false);
+    await reopened.getByRole("button", { name: "Save setup", exact: true }).click();
+    await expect(reopened.getByRole("heading", { name: "You're ready to browse" })).toBeVisible();
+    await expect(reopened.locator("#ready-status")).toContainText("Protection is on now");
+    await expect(reopened.locator("#ready-topics")).toHaveText("Premier League, The Traitors");
+    await expect(reopened.locator("#demo-card")).toHaveCSS("filter", "blur(10px)");
+    await reopened.getByRole("button", { name: "Reveal once", exact: true }).click();
+    await expect(reopened.locator("#demo-card")).toHaveCSS("filter", "none");
+    const saved = await readSettings(harness.extensionPage);
+    expect(saved.enabledPacks).toEqual(["premier-league"]);
+    expect(saved.customTerms).toEqual(["The Traitors"]);
+    expect(saved.catchUpMode.schedule?.mode).toBe("always");
+    expect(saved.catchUpMode.sensitivity).toBe("balanced");
+    await expect(popup.getByRole("button", { name: "Finish setup" })).toBeHidden();
+    await expect(popup.locator("#status-text")).toHaveText("Protection: ON");
+    await reopened.reload();
+    await expect(reopened.getByRole("heading", { name: "You're ready to browse" })).toBeVisible();
+    await reopened.screenshot({ path: testInfo.outputPath("ready-desktop.png"), fullPage: true });
+    await reopened.setViewportSize({ width: 390, height: 844 });
+    expect(await reopened.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await reopened.screenshot({ path: testInfo.outputPath("ready-narrow.png"), fullPage: true });
+  } finally {
+    await harness.context.close();
+  }
+});
+
+test("setup supports custom terms, validates schedules and explains inactive protection", async ({ playwright }, testInfo) => {
+  const harness = await launchExtension(playwright, true);
+  try {
+    const welcome = harness.context.pages().find(page => page.url().endsWith(SETUP_PATH))!;
+    await welcome.setViewportSize({ width: 390, height: 844 });
+    await welcome.getByLabel("Something else?").fill("My fictional show");
+    await welcome.screenshot({ path: testInfo.outputPath("topics-narrow.png"), fullPage: true });
+    await welcome.getByRole("button", { name: "Continue", exact: true }).click();
+    await welcome.getByRole("radio", { name: /^Custom days/ }).check();
+    for (const checkbox of await welcome.locator("#day-controls input").all()) await checkbox.uncheck();
+    await welcome.getByRole("button", { name: "Save setup", exact: true }).click();
+    await expect(welcome.getByRole("alert")).toContainText("Choose at least one day");
+    const tomorrow = (new Date().getDay() + 1) % 7;
+    await welcome.locator(`#day-controls input[value='${tomorrow}']`).check();
+    await welcome.getByRole("radio", { name: /^Lockdown/ }).check();
+    expect(await welcome.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await welcome.screenshot({ path: testInfo.outputPath("protection-narrow.png"), fullPage: true });
+    await welcome.getByRole("button", { name: "Save setup", exact: true }).click();
+    await expect(welcome.locator("#ready-status")).toContainText("Protection is off now");
+    await expect(welcome.locator("#ready-status")).toContainText("Use Protect now");
+    const saved = await readSettings(harness.extensionPage);
+    expect(saved.enabledPacks).toEqual([]);
+    expect(saved.customTerms).toEqual(["My fictional show"]);
+    expect(saved.catchUpMode.schedule?.days).toEqual([tomorrow]);
+    expect(saved.catchUpMode.sensitivity).toBe("lockdown");
+  } finally {
+    await harness.context.close();
+  }
+});
+
+test("setup recovers from a failed save and can start paused", async ({ playwright }) => {
+  const harness = await launchExtension(playwright, true);
+  try {
+    const welcome = harness.context.pages().find(page => page.url().endsWith(SETUP_PATH))!;
+    const popup = await harness.context.newPage();
+    await popup.goto(extensionUrl(harness.extensionId, "src/popup/index.html"));
+    await popup.getByRole("button", { name: "Finish setup" }).click();
+    await expect.poll(() => harness.context.pages().filter(page => page.url().endsWith(SETUP_PATH)).length).toBe(1);
+    await welcome.getByLabel("Something else?").fill("The imaginary cup");
+    await welcome.getByRole("button", { name: "Continue", exact: true }).click();
+    await welcome.getByRole("radio", { name: /^I'll turn it on myself/ }).check();
+    await welcome.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(welcome.getByLabel("Something else?")).toHaveValue("The imaginary cup");
+    await welcome.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(welcome.getByRole("radio", { name: /^I'll turn it on myself/ })).toBeChecked();
+    await welcome.evaluate(() => {
+      const original = chrome.storage.sync.set.bind(chrome.storage.sync);
+      Object.defineProperty(chrome.storage.sync, "set", { configurable: true, value: async () => {
+        Object.defineProperty(chrome.storage.sync, "set", { configurable: true, value: original });
+        throw new Error("Simulated storage failure");
+      } });
+    });
+    await welcome.getByRole("button", { name: "Save setup", exact: true }).click();
+    await expect(welcome.getByRole("alert")).toContainText("couldn't finish saving");
+    await expect(popup.getByRole("button", { name: "Finish setup" })).toBeVisible();
+    expect((await readSettings(harness.extensionPage)).customTerms).toEqual([]);
+    await welcome.getByRole("button", { name: "Save setup", exact: true }).click();
+    await expect(welcome.locator("#ready-status")).toContainText("Protection is paused");
+    await expect(popup.locator("#status-text")).toHaveText("Protection: OFF");
+    expect((await readSettings(harness.extensionPage)).customTerms).toEqual(["The imaginary cup"]);
+  } finally {
+    await harness.context.close();
+  }
+});
 
 test("sets protection schedules and sensitivity from options", async ({ browserName, playwright }) => {
   test.skip(browserName !== "chromium", "Chrome extensions can only be loaded in Chromium.");
@@ -577,7 +699,7 @@ async function youtubeCardGeometry(page: Page) {
   }));
 }
 
-async function launchExtension(playwright: PlaywrightApi): Promise<ExtensionHarness> {
+async function launchExtension(playwright: PlaywrightApi, firstInstall = false): Promise<ExtensionHarness> {
   const userDataDir = await mkdtemp(join(tmpdir(), "despoilerize-e2e-"));
   const context = await playwright.chromium.launchPersistentContext(userDataDir, {
     headless: false,
@@ -589,8 +711,15 @@ async function launchExtension(playwright: PlaywrightApi): Promise<ExtensionHarn
 
   const extensionId = await getExtensionId(context);
   const extensionPage = await context.newPage();
-  await extensionPage.goto(extensionUrl(extensionId, "assets/storage.js"));
-  await expect.poll(async () => (await readSettings(extensionPage))?.catchUpMode.schedule?.mode).toBe("weekend");
+  await extensionPage.goto(extensionUrl(extensionId, "src/options/index.html"));
+  await expect.poll(async () => (await readSettings(extensionPage))?.catchUpMode.schedule?.mode).toBe("paused");
+  await expect.poll(() => context.pages().some(page => page.url().endsWith(SETUP_PATH))).toBe(true);
+  if (!firstInstall) {
+    // Existing behaviour tests begin with the legacy saved defaults, after setup.
+    await writeSettings(extensionPage, structuredClone(defaultSettings));
+    await extensionPage.evaluate(async key => chrome.storage.local.set({ [key]: false }), SETUP_PENDING_KEY);
+    for (const page of context.pages().filter(page => page.url().endsWith(SETUP_PATH))) await page.close();
+  }
 
   return {
     context,

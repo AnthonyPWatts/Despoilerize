@@ -14,6 +14,7 @@ import {
   getNextProtectionWindow
 } from "../shared/schedule";
 import { cloneSchedule, defaultSchedule } from "../shared/schedulePresets";
+import { isSetupPending, openSetup, SETUP_PENDING_KEY } from "../shared/onboarding";
 
 let settings: Settings;
 
@@ -35,6 +36,11 @@ async function initialise(): Promise<void> {
   renderTitle();
   settings = await getSettings();
   render();
+  await renderSetupState();
+
+  mustGet<HTMLButtonElement>("resume-setup").addEventListener("click", () => {
+    void openSetup();
+  });
 
   toggleButton.addEventListener("click", () => {
     void update(toggleProtectionOverride);
@@ -48,7 +54,9 @@ async function initialise(): Promise<void> {
     void chrome.runtime.openOptionsPage();
   });
 
-  chrome.storage.onChanged.addListener(changes => {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "local" && changes[SETUP_PENDING_KEY]) void renderSetupState();
+    if (areaName !== "sync") return;
     if (!changes[SETTINGS_KEY]) return;
 
     void getSettings().then(next => {
@@ -56,6 +64,13 @@ async function initialise(): Promise<void> {
       render();
     });
   });
+}
+
+async function renderSetupState(): Promise<void> {
+  const pending = await isSetupPending();
+  mustGet<HTMLElement>("setup-prompt").hidden = !pending;
+  mustGet<HTMLElement>("protection-controls").hidden = pending;
+  statusElement.hidden = pending;
 }
 
 function renderTitle(): void {

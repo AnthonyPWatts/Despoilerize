@@ -9,7 +9,8 @@ export default defineConfig({
       input: {
         background: resolve(__dirname, "src/background/serviceWorker.ts"),
         popup: resolve(__dirname, "src/popup/index.html"),
-        options: resolve(__dirname, "src/options/index.html")
+        options: resolve(__dirname, "src/options/index.html"),
+        welcome: resolve(__dirname, "src/welcome/index.html")
       },
       output: {
         entryFileNames: "assets/[name].js",

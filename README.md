@@ -34,6 +34,18 @@ This version is local-first.
 - No analytics
 - Page content is scanned locally in the browser
 
+## First-time setup
+
+On a fresh installation, DeSpoilerize opens a setup tab:
+
+1. Choose the topics to protect, or add custom terms such as a show or team name. No topic is selected for you.
+2. Choose when protection should run and how much content to hide. The starting choices are **Always on** and **Balanced**; you can choose weekends, specific days and times, or manual activation instead.
+3. Select **Save setup**. The confirmation explains whether protection is active now or scheduled for later, lists supported sites, and includes a fictional headline for practising the reveal controls.
+
+Protection stays paused until setup is saved. If the tab is closed early, open the extension and select **Finish setup** to resume your choices. Pin DeSpoilerize from the browser's Extensions menu for quick access, and refresh supported pages that were open before installation.
+
+Existing installations keep their settings on update and do not see the setup tab. If settings are already synced into a new installation, setup starts with those choices and keeps the existing protection running until new choices are saved.
+
 ## Install for local development
 
 ```bash

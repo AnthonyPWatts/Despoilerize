@@ -24,6 +24,8 @@ DeSpoilerize stores extension settings using the browser's extension storage. Th
 
 These settings remain within your browser/browser account storage.
 
+Unfinished first-time setup choices and setup completion status are stored locally in the browser. When setup is saved, the chosen settings use the same browser extension storage as other settings.
+
 ## Network access
 
 DeSpoilerize does not call a remote API and does not use analytics.

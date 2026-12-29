@@ -10,12 +10,19 @@
     <main class="popup">
       <header class="popup-header">
         <h1 id="popup-title">DeSpoilerize</h1>
-        <p id="status" class="status off">
+        <p id="status" class="status off" hidden>
           <span class="status-icon" aria-hidden="true"></span>
           <span id="status-text">Protection: OFF</span>
         </p>
       </header>
 
+      <section id="setup-prompt" class="panel setup-prompt" hidden aria-labelledby="setup-title">
+        <h2 id="setup-title">Make DeSpoilerize yours</h2>
+        <p>Choose your topics and when to protect them. Your setup choices are kept if you close the tab.</p>
+        <button id="resume-setup" class="primary" type="button">Finish setup</button>
+      </section>
+
+      <div id="protection-controls" hidden>
       <button id="toggle" class="primary" type="button">
         <span class="power-icon" aria-hidden="true"></span>
         <span>Start protection</span>
@@ -64,6 +71,7 @@
       </div>
 
       <p class="timezone-note">All times are based on your local time zone.</p>
+      </div>
     </main>
   </body>
 </html>

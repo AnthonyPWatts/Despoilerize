@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to DeSpoilerize</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main class="welcome-shell">
+      <header class="page-header">
+        <img src="/public/icon-48.png" width="40" height="40" alt="" />
+        <span>DeSpoilerize</span>
+        <span class="privacy-note">No account. Page content stays in your browser.</span>
+      </header>
+
+      <p id="loading" role="status">Getting your setup ready…</p>
+      <form id="setup-form" hidden>
+        <ol class="steps" aria-label="Setup progress">
+          <li aria-current="step">1. Your topics</li>
+          <li>2. Your protection</li>
+          <li>3. Ready to browse</li>
+        </ol>
+
+        <section id="topics-step" aria-labelledby="topics-title">
+          <p class="eyebrow">Make it yours</p>
+          <h1 id="topics-title" tabindex="-1">What are you catching up on?</h1>
+          <p class="intro">Choose the topics you want to avoid spoilers for. You can change these whenever you like.</p>
+          <div id="topic-groups" class="topic-grid"></div>
+          <div class="panel custom-terms">
+            <label for="custom-terms">Something else?</label>
+            <p id="custom-terms-help">Add a show, team or contestant, one per line. Specific names work better than words such as “winner”.</p>
+            <textarea id="custom-terms" rows="3" placeholder="e.g. The Traitors" aria-describedby="custom-terms-help"></textarea>
+          </div>
+          <p id="selection-count" class="muted" aria-live="polite"></p>
+        </section>
+
+        <section id="protection-step" hidden aria-labelledby="protection-title">
+          <p class="eyebrow">Fit your routine</p>
+          <h1 id="protection-title" tabindex="-1">When should protection run?</h1>
+          <p class="intro">You can pause protection or turn it on at any time from the extension button.</p>
+          <fieldset class="schedule-choices">
+            <legend class="sr-only">Protection schedule</legend>
+            <label class="choice"><input type="radio" name="schedule" value="always" /><span><strong>Always on</strong><small>Protect whenever you browse, until you pause it.</small></span></label>
+            <label class="choice"><input type="radio" name="schedule" value="weekend" /><span><strong>Every weekend</strong><small>All day Saturday and Sunday. Off during the week.</small></span></label>
+            <label class="choice"><input type="radio" name="schedule" value="daily" /><span><strong>Daily</strong><small>Choose a time window for every day.</small></span></label>
+            <label class="choice"><input type="radio" name="schedule" value="custom" /><span><strong>Custom days</strong><small>Choose the days and times that suit you.</small></span></label>
+            <label class="choice"><input type="radio" name="schedule" value="paused" /><span><strong>I'll turn it on myself</strong><small>Start paused. Use Protect now when you need it.</small></span></label>
+          </fieldset>
+          <fieldset id="day-controls" hidden>
+            <legend>Which days?</legend>
+            <div class="days">
+              <label><input type="checkbox" value="1" />Mon</label>
+              <label><input type="checkbox" value="2" />Tue</label>
+              <label><input type="checkbox" value="3" />Wed</label>
+              <label><input type="checkbox" value="4" />Thu</label>
+              <label><input type="checkbox" value="5" />Fri</label>
+              <label><input type="checkbox" value="6" />Sat</label>
+              <label><input type="checkbox" value="0" />Sun</label>
+            </div>
+          </fieldset>
+          <div id="time-controls" class="time-row" hidden>
+            <label for="schedule-start">Starts<input id="schedule-start" type="time" required /></label>
+            <label for="schedule-end">Ends<input id="schedule-end" type="time" required /></label>
+          </div>
+          <p id="schedule-summary" class="schedule-summary"></p>
+          <p class="muted">All times use your local time zone.</p>
+
+          <fieldset class="sensitivity-choices">
+            <legend>How much would you like hidden?</legend>
+            <label class="choice"><input type="radio" name="sensitivity" value="balanced" /><span><strong>Balanced <span class="badge">Suggested starting point</span></strong><small>Hide likely results while keeping more previews and general coverage visible. Some spoilers may slip through.</small></span></label>
+            <label class="choice"><input type="radio" name="sensitivity" value="lockdown" /><span><strong>Lockdown</strong><small>Hide more content about your topics, including some harmless coverage.</small></span></label>
+            <label class="choice"><input type="radio" name="sensitivity" value="gentle" /><span><strong>Gentle</strong><small>Hide the clearest result wording. More possible spoilers remain visible.</small></span></label>
+          </fieldset>
+          <p class="muted">Your choices take effect when you save setup.</p>
+        </section>
+
+        <p id="setup-error" class="error" role="alert" hidden></p>
+        <footer class="form-actions">
+          <button id="back" class="secondary" type="button" hidden>Back</button>
+          <p id="draft-status" class="muted" role="status">You can close this tab and finish setup from the extension button.</p>
+          <button id="next" class="primary" type="submit">Continue</button>
+        </footer>
+      </form>
+
+      <section id="ready-step" hidden aria-labelledby="ready-title">
+        <p class="eyebrow">Setup saved</p>
+        <h1 id="ready-title" tabindex="-1">You're ready to browse</h1>
+        <p id="ready-status" class="intro"></p>
+        <dl class="panel setup-summary">
+          <div><dt>Protecting</dt><dd id="ready-topics"></dd></div>
+          <div><dt>When</dt><dd id="ready-schedule"></dd></div>
+          <div><dt>Sensitivity</dt><dd id="ready-sensitivity"></dd></div>
+        </dl>
+        <section class="panel" aria-labelledby="sites-title">
+          <h2 id="sites-title">Where it works</h2>
+          <p id="supported-sites"></p>
+          <p>Protection covers likely spoilers in headlines, cards and thumbnails on these sites. It cannot catch every spoiler or block spoken audio.</p>
+        </section>
+        <section class="panel" aria-labelledby="try-title">
+          <h2 id="try-title">Try revealing a hidden item</h2>
+          <p>This is a made-up example, with no real results. Use <strong>Reveal once</strong> when you're happy to see an item.</p>
+          <div class="demo-area">
+            <article id="demo-card"><h3>The Moon Badgers win the imaginary cup</h3><p>A fictional headline for trying your reveal controls.</p></article>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="next-title">
+          <h2 id="next-title">A couple of things before you go</h2>
+          <ol class="next-steps">
+            <li>Open your browser's Extensions menu and pin DeSpoilerize so you can quickly pause protection or reveal a page.</li>
+            <li>Refresh any supported pages that were already open when you installed it.</li>
+          </ol>
+        </section>
+        <div class="ready-actions">
+          <a class="primary" href="../options/index.html">Manage protection</a>
+          <p class="muted">You can close this tab and browse as usual.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

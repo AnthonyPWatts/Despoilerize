@@ -3,6 +3,7 @@ import type { Settings } from "../shared/types";
 import { getProtectionState } from "../shared/protectionState";
 import { getSettings, isCatchUpModeActive, saveSettings, SETTINGS_KEY } from "../shared/storage";
 import { clearExpiredProtectionOverride, EXPIRY_ALARM_NAME, syncExpiryAlarm } from "../shared/expiry";
+import { prepareFirstInstall } from "../shared/onboarding";
 
 const actionIconPaths: Record<ProtectionState, Record<number, string>> = {
   enabled: {
@@ -24,7 +25,12 @@ const actionIconPaths: Record<ProtectionState, Record<number, string>> = {
 
 const actionIconData = new Map<ProtectionState, Promise<Record<number, ImageData>>>();
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async details => {
+  try {
+    await prepareFirstInstall(details.reason);
+  } catch (error) {
+    console.error("DeSpoilerize could not prepare the setup tab", error);
+  }
   await reconcileExpiryState();
 });
 

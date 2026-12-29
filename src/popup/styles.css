@@ -16,6 +16,20 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.setup-prompt {
+  padding: 16px;
+}
+
+.setup-prompt p {
+  margin: 10px 0 16px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 body {
   margin: 0;
   min-width: 380px;
